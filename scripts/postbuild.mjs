@@ -2,6 +2,7 @@
 // damit jede Unterseite direkt aufrufbar ist (GitHub Pages kennt keine SPA-Weiterleitung).
 import fs from "node:fs";
 import path from "node:path";
+import { pruefeTermine } from "../shared/termine.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const dist = path.join(root, "dist");
@@ -40,8 +41,23 @@ for (const r of routes) {
 }
 fs.writeFileSync(path.join(dist, "404.html"), indexHtml);
 
-// Einstellungen fürs Formular (liest der Mail-Helfer bei Cloudflare)
-fs.copyFileSync(path.join(root, "content", "probetraining.json"), path.join(dist, "probetraining-config.json"));
+// Einstellungen fürs Formular (liest der Mail-Helfer bei Cloudflare): geprüfte Terminpaare + Mailvorlagen
+const lies = f => JSON.parse(fs.readFileSync(path.join(root, "content", f), "utf8"));
+const probetraining = lies("probetraining.json");
+const { paare } = pruefeTermine(probetraining, lies("ferienzeiten.json"));
+fs.writeFileSync(
+  path.join(dist, "probetraining-config.json"),
+  JSON.stringify({
+    erstellt: new Date().toISOString(),
+    standorte: (probetraining.standorte || []).map(s => ({
+      name: s.name,
+      adresse: s.adresse,
+      kurse: (s.kurse || []).map(k => ({ name: k.name, zeit: k.zeit, voll: !!k.voll })),
+      paare: paare[s.name] || [],
+    })),
+    emails: lies("emails.json"),
+  })
+);
 
 // Alte PDF-Links (/manus-storage/...) weiter erreichbar halten, z. B. aus älteren E-Mails
 const files = path.join(dist, "files");

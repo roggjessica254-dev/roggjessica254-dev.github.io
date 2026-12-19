@@ -1,6 +1,7 @@
 {
   "include": [
-    "client/src/**/*"
+    "client/src/**/*",
+    "shared/**/*"
   ],
   "exclude": [
     "node_modules",
@@ -35,8 +36,12 @@
       ],
       "@content/*": [
         "./content/*"
+      ],
+      "@shared/*": [
+        "./shared/*"
       ]
     },
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "allowJs": true
   }
 }

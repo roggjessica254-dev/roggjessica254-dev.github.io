@@ -2,7 +2,7 @@ name: Website veröffentlichen
 
 on:
   push:
-    branches: [main]
+    branches: [main, entwicklung]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,11 +28,16 @@ jobs:
       - run: pnpm build
         env:
           VITE_FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT }}
+      - name: Worker-Syntax prüfen
+        run: node --check worker/src/index.js
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
+    # Veröffentlicht wird nur vom Hauptzweig. Der Zweig "entwicklung" wird nur gebaut und geprüft.
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

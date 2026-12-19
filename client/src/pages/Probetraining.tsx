@@ -30,6 +30,12 @@ export default function Probetraining() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [honeypot, setHoneypot] = useState("");
+  // Einmal-ID pro Formularaufruf: verhindert doppelte Mails bei mehrfachem Absenden
+  const [buchungsId] = useState(() =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
 
   const standortDaten = probetraining.standorte.find(st => st.name === formData.standort);
   const kursDaten = standortDaten?.kurse.find(k => k.name === formData.kurs);
@@ -38,14 +44,15 @@ export default function Probetraining() {
   const getAvailableKurse = () => (standortDaten?.kurse ?? []).map(k => k.name);
 
   // Trainingszeit basierend auf Standort und Kurs
-  const getTrainingszeit = () => kursDaten?.zeit || null;
+  const getTrainingszeit = () =>
+    kursDaten?.zeit ? [standortDaten?.trainingstag, kursDaten.zeit].filter(Boolean).join(", ") : null;
 
   // Probetermine des Standorts (gelten für alle Kurse); Folgetermin = 7 Tage später
   const getAvailableTerminPaare = () => (formData.standort ? ladeTerminPaare(formData.standort) : []);
 
   const getZweiteTerminOptionen = () => {
-    const paar = getAvailableTerminPaare().find(p => p.erstes === formData.erstesProbetraining);
-    return paar ? [paar.zweites + (paar.hinweis ? ` (${paar.hinweis})` : "")] : [];
+    const paar = getAvailableTerminPaare().find(p => p.key === formData.erstesProbetraining);
+    return paar ? [paar.zweites + (paar.ersatz ? " (Ersatztermin)" : "")] : [];
   };
 
   // Kurs voll -> Warteliste
@@ -107,7 +114,6 @@ export default function Probetraining() {
 
     setSubmitting(true);
     const voll = isKursVoll();
-    const paar = getAvailableTerminPaare().find(p => p.erstes === formData.erstesProbetraining);
     const antwortMap: Record<string, string> = { ja: "Ja", nein: "Nein", vielleicht: "Vielleicht" };
 
     try {
@@ -115,6 +121,7 @@ export default function Probetraining() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          buchungsId,
           art: voll ? "warteliste" : "probetraining",
           vorname: formData.vorname.trim(),
           nachname: formData.nachname.trim(),
@@ -125,10 +132,7 @@ export default function Probetraining() {
           erreichbarkeit: formData.erreichbarkeit,
           standort: formData.standort,
           kurs: formData.kurs,
-          trainingszeit: getTrainingszeit() || "",
-          erstesProbetraining: voll ? "" : formData.erstesProbetraining,
-          zweitesProbetraining: voll ? "" : (paar?.zweites || formData.zweitesProbetraining),
-          terminHinweis: voll ? "" : (paar?.hinweis || ""),
+          erstesProbetraining: voll ? "" : formData.erstesProbetraining, // ISO-Datum des Einstiegs
           alternativeTrainingszeit: voll && formData.zweiteTrainingszeit ? antwortMap[formData.zweiteTrainingszeit] : "",
           nachricht: formData.nachricht.trim(),
           website: honeypot,
@@ -388,7 +392,7 @@ export default function Probetraining() {
                         required
                         value={formData.erstesProbetraining}
                         onChange={(e) => {
-                          const gewaehltesPaar = terminPaare.find(p => p.erstes === e.target.value);
+                          const gewaehltesPaar = terminPaare.find(p => p.key === e.target.value);
                           setFormData({ 
                             ...formData, 
                             erstesProbetraining: e.target.value, 
@@ -399,11 +403,11 @@ export default function Probetraining() {
                       >
                         <option value="">Bitte wählen</option>
                         {terminPaare.map((paar, idx) => (
-                          <option key={idx} value={paar.erstes}>{paar.erstes}{paar.hinweis ? ` – ${paar.hinweis}` : ""}</option>
+                          <option key={idx} value={paar.key}>{paar.erstes}{paar.hinweis ? ` – ${paar.hinweis}` : ""}</option>
                         ))}
                       </select>
                       {terminPaare.length === 0 && (
-                        <p className="text-sm text-orange-700 mt-2">Aktuell sind keine Probetermine eingetragen. Ruf uns gerne an oder schreib uns – wir finden einen Termin.</p>
+                        <p className="text-sm text-orange-700 mt-2">Aktuell sind keine Probetermine freigegeben. Ruf uns gerne an oder schreib uns – wir finden einen Termin.</p>
                       )}
                     </div>
                   )}
@@ -415,7 +419,7 @@ export default function Probetraining() {
                       <div className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-md text-gray-700 text-sm">
                         {zweiteTerminOptionen[0] || "–"}
                       </div>
-                      <p className="text-xs text-gray-400 mt-1">Der 2. Probetraining-Termin ist automatisch eine Woche nach dem 1. Termin.</p>
+                      <p className="text-xs text-gray-400 mt-1">Der 2. Probetraining-Termin wird automatisch mitgebucht.</p>
                     </div>
                   )}
 

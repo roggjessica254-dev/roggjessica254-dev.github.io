@@ -100,20 +100,37 @@ content:
             label: Standort
             type: string
             required: true
-          - name: termine
-            label: Probetraining-Tage
-            description: Nur den 1. Termin eintragen – der 2. Termin ist automatisch 7 Tage später. Gilt für alle Kurse dieses Standorts, die nicht „voll“ sind. Vergangene Termine verschwinden automatisch.
+          - name: trainingstag
+            label: Trainingstag
+            type: select
+            required: true
+            options:
+              values: [Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag]
+          - name: adresse
+            label: Trainingsadresse
+            type: string
+            required: true
+            description: Erscheint in der Bestätigungsmail, z. B. „Turnhalle, Lindauer Str. 20, 88178 Heimenkirch“
+          - name: einstiegstermine
+            label: Einstiegstermine (1. Probetraining)
+            description: Nur diese Tage sind im Formular buchbar. Der 2. Termin ist automatisch 7 Tage später und wird mitgebucht – nicht extra eintragen. Buchbar bis zum Vortag. Widersprüche (z. B. Einstieg am 2. Termin eines anderen Einstiegs) werden beim Speichern geprüft; dann bleibt die bisherige Website online und GitHub schickt eine Fehlermail.
             type: object
             list: true
             fields:
               - name: datum
-                label: Datum (1. Probetraining)
+                label: Datum 1. Probetraining
                 type: date
                 required: true
                 options:
                   format: yyyy-MM-dd
+              - name: ersatz_zweiter_termin
+                label: Ersatztermin für das 2. Probetraining (optional)
+                type: date
+                description: Nur ausfüllen, wenn der 2. Termin (7 Tage später) ausfällt.
+                options:
+                  format: yyyy-MM-dd
               - name: hinweis
-                label: Hinweis (optional)
+                label: Hinweis zum Termin (optional)
                 type: string
                 description: z. B. „Alte Turnhalle“
           - name: kurse
@@ -128,14 +145,88 @@ content:
               - name: zeit
                 label: Trainingszeit
                 type: string
-                description: z. B. Donnerstag, 17:00 – 18:00 Uhr
+                description: z. B. 17:00 – 18:00 Uhr
               - name: voll
                 label: Kurs ist voll → nur Warteliste
                 type: boolean
                 default: false
-      - name: info_pdf
-        label: Info-PDF zum Probetraining (wird mit jeder Bestätigung verschickt)
+
+  # ---------------------------------------------------------------- Mailvorlagen
+  - name: emails
+    label: Bestätigungsmails
+    type: file
+    path: content/emails.json
+    format: json
+    fields:
+      - name: absendername
+        label: Absendername
+        type: string
+        required: true
+        description: Name, der als Absender erscheint. Die Absenderadresse bleibt probetraining@jessistaekwondoschule.de.
+      - name: standard_pdf
+        label: PDF-Anhang (Standard)
         type: file
+        required: true
+        description: Wird an jede Bestätigung angehängt (max. 15 MB, empfohlen unter 2 MB).
+      - name: bestaetigung
+        label: Bestätigung Probetraining
+        type: object
+        fields:
+          - name: betreff
+            label: Betreff
+            type: string
+            required: true
+          - name: text
+            label: Text
+            type: text
+            required: true
+            description: "Platzhalter: {anrede} {vorname} {nachname} {erziehungsberechtigter} {standort} {adresse} {kurs} {trainingszeit} {termin1} {termin2} {buchungsdetails}. Leerzeile = neuer Absatz, Zeile mit „- “ = Aufzählung, **Wort** = fett. {buchungsdetails} fügt den Kasten mit Standort, Adresse, Kurs, Zeit und beiden Terminen ein."
+      - name: warteliste
+        label: Bestätigung Warteliste
+        type: object
+        fields:
+          - name: betreff
+            label: Betreff
+            type: string
+            required: true
+          - name: text
+            label: Text
+            type: text
+            required: true
+            description: Gleiche Platzhalter wie oben (ohne Termine).
+      - name: abweichungen
+        label: Abweichende Texte / PDFs für einzelne Standorte oder Kurse (optional)
+        description: Leere Felder übernehmen den Standard. Ein Eintrag mit Kurs gilt vor einem Eintrag nur mit Standort.
+        type: object
+        list: true
+        fields:
+          - name: standort
+            label: Standort
+            type: select
+            required: true
+            options:
+              values: [Heimenkirch, Kißlegg]
+          - name: kurs
+            label: Kurs (leer = alle Kurse des Standorts)
+            type: string
+            description: Exakt wie unter „Probetraining → Kurse“ geschrieben.
+          - name: mailart
+            label: Gilt für
+            type: select
+            options:
+              values:
+                - { value: bestaetigung, label: Bestätigung Probetraining }
+                - { value: warteliste, label: Bestätigung Warteliste }
+                - { value: beide, label: Beide }
+          - name: betreff
+            label: Betreff (optional)
+            type: string
+          - name: text
+            label: Text (optional)
+            type: text
+          - name: pdf
+            label: PDF-Anhang (optional)
+            type: file
 
   # ---------------------------------------------------------------- Downloads
   - name: downloads
@@ -182,6 +273,10 @@ content:
           - name: grund
             label: Was ist los?
             type: string
+          - name: faellt_aus
+            label: Training fällt aus
+            type: boolean
+            default: false
       - name: kisslegg
         label: Kißlegg
         type: object
@@ -193,6 +288,10 @@ content:
           - name: grund
             label: Was ist los?
             type: string
+          - name: faellt_aus
+            label: Training fällt aus
+            type: boolean
+            default: false
 
   # ---------------------------------------------------------------- Lernvideos
   - name: lernvideos

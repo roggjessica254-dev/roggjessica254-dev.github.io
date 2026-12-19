@@ -5,9 +5,10 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/postbuild.mjs",
+    "build": "node scripts/check-termine.mjs && vite build && node scripts/postbuild.mjs",
     "preview": "vite preview --outDir dist",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "check-termine": "node scripts/check-termine.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

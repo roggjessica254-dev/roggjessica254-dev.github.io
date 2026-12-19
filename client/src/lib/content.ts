@@ -104,47 +104,30 @@ export function youtubeId(url: string): string | null {
 }
 
 // ---------- Probetraining ----------
+// Terminregeln (Einstieg, 2. Termin +7 Tage, Ersatztermine) stehen in shared/termine.js
+import ferienRoh from "@content/ferienzeiten.json";
+import { pruefeTermine, offenePaare, formatDe, toIso } from "@shared/termine.js";
+
 export type Kurs = { name: string; zeit: string; voll: boolean };
-export type Termin = { datum: string; hinweis?: string };
-export type Standort = { name: string; termine: Termin[]; kurse: Kurs[] };
+export type Standort = { name: string; trainingstag: string; adresse: string; kurse: Kurs[] };
 
 export const probetraining = {
-  infoPdf: (probetrainingData.info_pdf as string) || "",
   standorte: (probetrainingData.standorte || []) as Standort[],
 };
 
-const WOCHENTAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const geprueft = pruefeTermine(probetrainingData, ferienRoh);
 
-function parseIso(iso: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-}
+export type TerminPaar = { key: string; erstes: string; zweites: string; ersatz: boolean; hinweis?: string };
 
-export function formatTermin(d: Date): string {
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  return `${WOCHENTAGE[d.getDay()]}, ${dd}.${mm}.${d.getFullYear()}`;
-}
-
-export type TerminPaar = { erstes: string; zweites: string; hinweis?: string; key: string };
-
-/** Alle zukünftigen Probetermine eines Standorts; Folgetermin = genau 7 Tage später. */
+/** Buchbare Termine eines Standorts (Einstieg frühestens morgen). */
 export function terminPaare(standortName: string, heute = new Date()): TerminPaar[] {
-  const standort = probetraining.standorte.find(s => s.name === standortName);
-  if (!standort) return [];
-  const start = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
-  return (standort.termine || [])
-    .map(t => ({ d: parseIso(t.datum), hinweis: (t.hinweis || "").trim() }))
-    .filter((t): t is { d: Date; hinweis: string } => !!t.d && t.d >= start)
-    .sort((a, b) => a.d.getTime() - b.d.getTime())
-    .map(t => {
-      const zweit = new Date(t.d.getFullYear(), t.d.getMonth(), t.d.getDate() + 7);
-      return {
-        erstes: formatTermin(t.d),
-        zweites: formatTermin(zweit),
-        hinweis: t.hinweis || undefined,
-        key: `${t.d.getFullYear()}-${String(t.d.getMonth() + 1).padStart(2, "0")}-${String(t.d.getDate()).padStart(2, "0")}`,
-      };
-    });
+  return offenePaare(geprueft.paare, standortName, toIso(heute)).map(
+    (p: { erstes: string; zweites: string; ersatz: boolean; hinweis: string }) => ({
+      key: p.erstes,
+      erstes: formatDe(p.erstes),
+      zweites: formatDe(p.zweites),
+      ersatz: p.ersatz,
+      hinweis: p.hinweis || undefined,
+    })
+  );
 }
