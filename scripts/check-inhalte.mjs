@@ -116,6 +116,7 @@ for (const d of downloads.dateien || []) {
   if (!dateiDa(d.datei)) fehler.push(`${wo}: Datei ${d.datei} wurde nicht gefunden.`);
   if (d.datum && !parseIso(d.datum)) fehler.push(`${wo}: Veranstaltungsdatum ungültig.`);
   if (d.ablaufdatum && !parseIso(d.ablaufdatum)) fehler.push(`${wo}: Ablaufdatum ungültig.`);
+  if (d.archiv_ab && !parseIso(d.archiv_ab)) fehler.push(`${wo}: Datum „Automatisch ins Archiv ab“ ungültig.`);
 }
 
 // ---------- Trainer, Beiträge, Startseite, Lernvideos ----------
@@ -130,8 +131,11 @@ if (beitraege.flex_abo && beitraege.flex_abo.aktiv && !(Number(beitraege.flex_ab
 const h = startseite.leutkirch_hinweis || {};
 if (h.aktiv && h.link && !/^\/[a-z0-9\-/]*$/.test(h.link) && !/^https:\/\//.test(h.link)) fehler.push("Startseite: Link des Hinweises ungültig (z. B. /taekwondo-leutkirch).");
 const guertelIds = new Set((lernvideos.guertel || []).map(g => g.id));
+if (!guertelIds.size) fehler.push("Lernvideos: Liste der Gürtelgrade fehlt.");
 for (const v of lernvideos.videos || []) {
-  if (guertelIds.size && !guertelIds.has(v.guertel)) fehler.push(`Lernvideo „${v.titel}“: Gürtelgrad „${v.guertel}“ gibt es nicht.`);
+  const g = Array.isArray(v.guertel) ? v.guertel : [v.guertel];
+  if (!g.filter(Boolean).length) fehler.push(`Lernvideo „${v.titel}“: keinem Gürtelgrad zugeordnet.`);
+  for (const x of g.filter(Boolean)) if (!guertelIds.has(x)) fehler.push(`Lernvideo „${v.titel}“: Gürtelgrad „${x}“ gibt es nicht.`);
   if (!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(v.url || "")) fehler.push(`Lernvideo „${v.titel}“: kein gültiger YouTube-Link.`);
 }
 

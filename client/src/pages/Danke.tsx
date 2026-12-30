@@ -8,6 +8,7 @@ export default function Danke() {
   const art = q.get("art") || (q.has("warteliste") ? "warteliste" : "probetraining");
   const warteliste = art === "warteliste";
   const interesse = art === "interesse";
+  const verzoegert = q.get("verzoegert") === "1";
   return (
     <div className="min-h-screen flex items-center">
       <SEOHead title="Danke für deine Anfrage – Jessi's Taekwondoschule" description="Vielen Dank für deine Probetraining-Anfrage. Wir freuen uns, dich beim Probetraining begrüßen zu dürfen!" />
@@ -20,6 +21,11 @@ export default function Danke() {
             <h1 className="text-3xl md:text-4xl font-heading font-extrabold text-white mb-4">
               {interesse ? "Danke für dein Interesse!" : warteliste ? "Du stehst auf unserer Warteliste!" : "Vielen Dank für deine Buchung!"}
             </h1>
+            {verzoegert && (
+              <div className="bg-amber-50 text-gray-800 rounded-lg p-4 mb-6 text-left text-sm leading-relaxed">
+                <strong>Deine Anfrage ist sicher gespeichert.</strong> Wegen einer kurzen technischen Störung kann sich die Bestätigungs-E-Mail etwas verzögern – sie wird automatisch nachgeschickt. Du musst nichts weiter tun.
+              </div>
+            )}
             <p className="text-lg text-white/70 mb-8 leading-relaxed">
               {interesse
                 ? "Deine unverbindliche Anmeldung ist bei uns eingegangen. Das ist noch keine Buchung eines Probetrainings. Sobald der Eröffnungstermin feststeht, melden wir uns bei dir. Du erhältst in Kürze eine Bestätigungs-E-Mail."

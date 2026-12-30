@@ -64,6 +64,7 @@ function Router() {
         <Route path="/aktuelles" component={Aktuelles} />
         <Route path="/aktuelles/:id" component={AktuellesDetail} />
         <Route path="/lernvideos" component={Lernvideos} />
+        <Route path="/lernvideos/:guertel" component={Lernvideos} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

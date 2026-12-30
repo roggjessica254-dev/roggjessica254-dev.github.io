@@ -4,6 +4,18 @@
 
 export const BEREICHE = ["kinder", "jugendliche", "erwachsene"];
 
+const WOCHENTAG_REIHENFOLGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+/** Standorte chronologisch nach Trainingstag (Mo → So), Gruppen nach Beginn – überall auf der Website gleich */
+export function sortiereStandorte(liste) {
+  return [...(liste || [])]
+    .map(s => ({ ...s, gruppen: [...(s.gruppen || [])].sort((a, b) => String(a.beginn).localeCompare(String(b.beginn))) }))
+    .sort((a, b) => {
+      const ta = WOCHENTAG_REIHENFOLGE.indexOf(a.trainingstag), tb = WOCHENTAG_REIHENFOLGE.indexOf(b.trainingstag);
+      return (ta < 0 ? 99 : ta) - (tb < 0 ? 99 : tb) || String(a.name).localeCompare(String(b.name), "de");
+    });
+}
+
 export function pfad(standort) {
   return `/taekwondo-${standort.id}`;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import SEOHead from "@/components/SEOHead";
 import { FadeIn, SectionHeading, MediaPlaceholder } from "@/components/SectionComponents";
-import { Phone, CheckCircle, AlertTriangle } from "lucide-react";
+import { Phone, CheckCircle, AlertTriangle, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { standorte, standortById, terminPaare as ladeTerminPaare, meta } from "@/lib/content";
 import { zeitText, istGeplant } from "@shared/standorte.js";
@@ -31,6 +31,8 @@ export default function Probetraining() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [honeypot, setHoneypot] = useState("");
+  // Ersatzweg, falls der Versand gerade gar nicht möglich ist: vorausgefüllte E-Mail an die Schule
+  const [ersatzMail, setErsatzMail] = useState("");
   // Einmal-ID pro Formularaufruf: verhindert doppelte Mails bei mehrfachem Absenden
   const [buchungsId] = useState(() =>
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -149,14 +151,43 @@ export default function Probetraining() {
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.ok) {
+        // Server meldet: Versand gerade nicht möglich → Ersatzweg anbieten, damit die Anfrage nicht verloren geht
+        if (result.fallback || res.status >= 500) setErsatzMail(ersatzMailLink());
         throw new Error(result.error || "Fehler beim Senden. Bitte versuche es erneut.");
       }
-      navigate(art === "probetraining" ? "/danke" : `/danke?art=${art}`);
+      const q = new URLSearchParams();
+      if (art !== "probetraining") q.set("art", art);
+      if (result.verzoegert) q.set("verzoegert", "1");
+      navigate(q.toString() ? `/danke?${q}` : "/danke");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Fehler beim Senden. Bitte versuche es erneut.");
+      // Netzwerkfehler (Formular-Dienst nicht erreichbar) → ebenfalls Ersatzweg
+      if (err instanceof TypeError) setErsatzMail(ersatzMailLink());
+      toast.error(err instanceof TypeError ? "Die Anfrage konnte gerade nicht gesendet werden." : err instanceof Error ? err.message : "Fehler beim Senden. Bitte versuche es erneut.");
       setSubmitting(false);
     }
   };
+
+  // Vorausgefüllte E-Mail mit allen Angaben (wird nur im Fehlerfall angeboten, nichts wird automatisch gesendet)
+  function ersatzMailLink() {
+    const termin = getAvailableTerminPaare().find(p => p.erstes === formData.erstesProbetraining);
+    const zeilen = [
+      `Anfrage über das Probetraining-Formular (Versand war gerade nicht möglich)`,
+      ``,
+      `Name: ${formData.vorname} ${formData.nachname}`,
+      `Alter: ${formData.alter}`,
+      formData.erziehungsberechtigter && `Erziehungsberechtigte/r: ${formData.erziehungsberechtigter}`,
+      `Telefon: ${formData.phone}`,
+      `E-Mail: ${formData.email}`,
+      `Erreichbar: ${formData.erreichbarkeit}`,
+      `Standort: ${standortDaten?.name ?? ""}`,
+      `Trainingsgruppe: ${kursDaten?.name ?? ""}`,
+      interesse ? `Art: Interessentenanmeldung` : isKursVoll() ? `Art: Warteliste` : termin ? `1. Probetraining: ${termin.erstes} · 2. Probetraining: ${termin.zweites}` : "",
+      formData.nachricht && `Nachricht: ${formData.nachricht}`,
+      `Anfrage-ID: ${buchungsId}`,
+    ].filter(Boolean);
+    const betreff = `Probetraining-Anfrage: ${formData.vorname} ${formData.nachname}`;
+    return `mailto:probetraining@jessistaekwondoschule.de?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(zeilen.join("\n"))}`;
+  }
 
   const terminPaare = getAvailableTerminPaare();
   const zweiteTerminOptionen = getZweiteTerminOptionen();
@@ -518,6 +549,21 @@ export default function Probetraining() {
                   >
                     {submitting ? "Wird gesendet..." : interesse ? "Unverbindlich anmelden" : kursVoll ? "Auf die Warteliste eintragen" : "Beide Probetrainings buchen"}
                   </button>
+
+                  {ersatzMail && (
+                    <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800">
+                      <p className="font-semibold mb-1">Deine Anfrage konnte gerade nicht automatisch gesendet werden.</p>
+                      <p className="mb-3">Damit nichts verloren geht: Schick uns deine Angaben einfach per E-Mail – sie sind bereits ausgefüllt – oder ruf uns an.</p>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <a href={ersatzMail} className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-tkd-cyan text-tkd-navy font-semibold">
+                          <Mail className="w-4 h-4" /> Angaben per E-Mail senden
+                        </a>
+                        <a href="tel:+491629277072" className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-gray-300 font-semibold">
+                          <Phone className="w-4 h-4" /> 0162 9277072
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </form>
 
                 <div className="mt-6 pt-6 border-t border-gray-200">

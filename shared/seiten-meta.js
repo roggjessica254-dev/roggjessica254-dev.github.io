@@ -1,11 +1,12 @@
 // Seitentitel und Meta-Beschreibungen aller Seiten – zentral an einer Stelle.
 // Der Build schreibt sie zusätzlich fest in jede Unterseite (wichtig für Google).
 // Standortnamen, Altersangaben und Wochentage kommen automatisch aus content/standorte.json.
-import { aufzaehlung, standortNamen, mindestalter, istGeplant } from "./standorte.js";
+import { aufzaehlung, standortNamen, mindestalter, istGeplant, sortiereStandorte } from "./standorte.js";
 
 const MARKE = "Jessi's Taekwondoschule";
 
-export function seitenMeta(daten) {
+export function seitenMeta(rohdaten) {
+  const daten = { ...rohdaten, standorte: sortiereStandorte(rohdaten.standorte) };
   const alle = aufzaehlung(standortNamen(daten));
   const kinderAb = mindestalter(daten, "kinder");
   const jugendStandorte = aufzaehlung(standortNamen(daten, "jugendliche"));
@@ -68,6 +69,13 @@ export function seitenMeta(daten) {
     "/datenschutz": { title: `Datenschutz | ${MARKE}`, description: `Datenschutzerklärung von ${MARKE}.` },
     "/danke": { title: `Vielen Dank | ${MARKE}`, description: "Vielen Dank für deine Anmeldung." },
   };
+
+  for (const g of daten.guertel || []) {
+    meta[`/lernvideos/${g.id}`] = {
+      title: `Lernvideos ${g.name} | ${MARKE}`,
+      description: `Lernvideos für den ${g.name}: Vorbereitung auf die nächste Gürtelprüfung, für das Training zu Hause.`,
+    };
+  }
 
   for (const s of daten.standorte || []) {
     const zeiten = (s.gruppen || []).length ? `jeden ${s.trainingstag}` : "";

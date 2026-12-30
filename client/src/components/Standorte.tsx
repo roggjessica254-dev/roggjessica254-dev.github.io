@@ -16,13 +16,13 @@ import {
 } from "@/lib/content";
 import { pfad, istGeplant, adresseZeile, mapsLink, zeitText, alterText, gruppenNachBereich } from "@shared/standorte.js";
 
-// Akzentfarben je Standort (bisheriges Design: Heimenkirch Türkis, Kißlegg Koralle)
+// Einheitliche türkise Akzentfarbe für alle Standorte (Koralle bleibt den Handlungsbuttons vorbehalten)
 const AKZENT: Record<string, { text: string; bg: string; border: string; badge: string }> = {
   cyan: { text: "text-tkd-cyan", bg: "bg-tkd-cyan/10", border: "border-tkd-cyan/30", badge: "bg-tkd-cyan/10 border-tkd-cyan/30 text-tkd-cyan" },
   coral: { text: "text-[#FF6B6B]", bg: "bg-[#FF6B6B]/10", border: "border-[#FF6B6B]/30", badge: "bg-[#FF6B6B]/20 border-[#FF6B6B]/30 text-[#FF6B6B]" },
 };
-export function akzent(standortId: string) {
-  return standortId === "kisslegg" ? AKZENT.coral : AKZENT.cyan;
+export function akzent(_standortId?: string) {
+  return AKZENT.cyan;
 }
 
 export function probetrainingLink(s: StandortDaten) {

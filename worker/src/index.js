@@ -8,7 +8,16 @@
 //   5. Bestätigung an die anfragende Person (mit PDF) – schlägt sie fehl, bekommt die Schule eine Warnmail
 //      und das Formular zeigt einen Fehler (keine Danke-Seite)
 // Doppelte Mails werden über die Einmal-ID des Formulars verhindert (Resend-Idempotenz, 24 Stunden).
-// Es wird nichts gespeichert.
+//
+// Ausfallsicherheit (damit keine Anfrage unbemerkt verloren geht):
+//   - Kann eine Mail wegen eines vorübergehenden Problems nicht verschickt werden (Resend nicht erreichbar,
+//     Tages-/Monatslimit erreicht, Serverfehler, falscher API-Schlüssel), wird die Anfrage im KV-Speicher
+//     „ANFRAGEN“ zwischengespeichert (höchstens 14 Tage) und alle 15 Minuten erneut versendet (Cron).
+//     Nach erfolgreichem Versand wird sie sofort gelöscht. Die Person sieht eine ehrliche Meldung.
+//   - Ist auch das nicht möglich, bekommt das Formular „fallback“ und bietet eine vorausgefüllte E-Mail
+//     sowie die Telefonnummer an – die Angaben gehen also nie still verloren.
+//   - Nachträglich unzustellbare Mails meldet Resend per Webhook (POST /resend-webhook) → Warnmail an die Schule.
+//   Ohne KV-Speicher und Webhook arbeitet der Worker wie bisher (nur Fehlermeldung + Ersatzweg im Formular).
 //
 // Einstellungen in Cloudflare (Settings → Variables and Secrets):
 //   RESEND_API_KEY   (Secret)  API-Schlüssel aus dem eigenen Resend-Konto
@@ -17,6 +26,10 @@
 //   MAIL_FROM_ADDRESS          probetraining@jessistaekwondoschule.de  (Absendername kommt aus Pages CMS)
 //   MAIL_TO                    probetraining@jessistaekwondoschule.de  (interne Mails und Warnungen)
 //   REPLY_TO        (optional) Antwortadresse für Interessenten, Standard = MAIL_TO
+//   WARN_TO         (optional) zusätzliche Adresse für Warnungen, z. B. info@… (falls MAIL_TO selbst Probleme hat)
+//   RESEND_WEBHOOK_SECRET (Secret, optional)  Signaturschlüssel des Resend-Webhooks (beginnt mit whsec_)
+//   ANFRAGEN        (KV-Binding, optional)    Zwischenspeicher für noch nicht versendete Anfragen
+//   Cron-Trigger    (optional)                */15 * * * *  → erneuter Versand zwischengespeicherter Anfragen
 
 const ERREICHBARKEIT = [
   "vor 08:00 Uhr",
@@ -27,6 +40,9 @@ const ERREICHBARKEIT = [
 ];
 const PDF_MAX_BYTES = 15 * 1024 * 1024;
 const WOCHENTAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+
+const AUFBEWAHRUNG_SEK = 14 * 24 * 3600; // Zwischenspeicher höchstens 14 Tage
+const WARN_NACH_VERSUCHEN = [4, 24, 96]; // Erinnerung an die Schule nach ca. 1 h, 6 h, 24 h ohne Erfolg
 
 const FEHLER_ALLGEMEIN =
   "Deine Anfrage konnte gerade nicht verarbeitet werden. Bitte versuche es in ein paar Minuten erneut oder ruf uns an: 0162 9277072.";
@@ -44,6 +60,8 @@ export default {
     const antwort = (obj, status = 200) =>
       new Response(JSON.stringify(obj), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+    if (new URL(request.url).pathname === "/resend-webhook") return resendWebhook(request, env);
+
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return antwort({ ok: false, error: "Nur POST erlaubt." }, 405);
     if (allowed.length && !allowed.includes(origin)) {
@@ -51,7 +69,7 @@ export default {
     }
     if (!env.RESEND_API_KEY || !env.SITE_URL || !env.MAIL_FROM_ADDRESS || !env.MAIL_TO) {
       console.log("Konfiguration unvollständig");
-      return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 500);
+      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 500);
     }
 
     let roh;
@@ -104,7 +122,7 @@ export default {
       config = await r.json();
     } catch (e) {
       console.log("Config nicht ladbar", String(e));
-      return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
+      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
     }
 
     // Standort und Trainingsgruppe über ihre festen Kennungen (z. B. "kisslegg" / "kl-kinder-6-9")
@@ -143,7 +161,7 @@ export default {
     const absender = `${String(emails.absendername || "Jessi's Taekwondoschule").replace(/[<>"@\r\n]/g, "")} <${env.MAIL_FROM_ADDRESS}>`;
     if (!vorlage.betreff || !vorlage.text) {
       console.log("Mailvorlage unvollständig", art);
-      return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 500);
+      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 500);
     }
 
     // PDF-Anhang: ausschließlich die Datei der gewählten Trainingsgruppe – nie eine Ersatzdatei.
@@ -152,52 +170,195 @@ export default {
     if (art !== "interesse" && kurs.pdf) pdfUrl = new URL(kurs.pdf, site + "/").toString();
     if (art === "bestaetigung" && !pdfUrl) {
       await warnung(env, "pdf", absender, `Für die Gruppe „${kurs.name}“ (${kurs.id}) ist kein PDF hinterlegt – Buchung abgelehnt`, d, warteliste);
-      return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
+      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
     }
     if (pdfUrl) {
       const pdfCheck = await pruefePdf(pdfUrl);
       if (!pdfCheck.ok) {
         await warnung(env, "pdf", absender, `PDF-Anhang der Gruppe „${kurs.name}“ nicht verfügbar (${pdfCheck.grund})`, d, warteliste, pdfUrl);
-        return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
+        return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
       }
     }
 
-    // 1) Interne Mail an die Schule
-    const intern = await sendMail(env, `intern-${d.buchungsId}`, {
-      from: absender,
-      to: [env.MAIL_TO],
-      reply_to: d.email,
-      subject: `${art === "interesse" ? `Neue Interessentenanmeldung ${d.standort}` : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}: ${d.vorname} ${d.nachname}`,
-      html: mailSchule(d, warteliste),
-    });
-    if (!intern.ok) return antwort({ ok: false, error: intern.konflikt ? FEHLER_NEU_LADEN : FEHLER_ALLGEMEIN }, 502);
-
-    // 2) Bestätigung an die anfragende Person
+    d.eingegangen = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }).format(new Date());
     const werte = platzhalterWerte(d, warteliste);
-    const bestaetigung = await sendMail(env, `bestaetigung-${d.buchungsId}`, {
-      from: absender,
-      to: [d.email],
-      reply_to: env.REPLY_TO || env.MAIL_TO,
-      subject: fuelle(vorlage.betreff, werte, false),
-      html: rahmen(textZuHtml(vorlage.text, werte)),
-      ...(pdfUrl ? { attachments: [{ path: pdfUrl, filename: dateiname(kurs.pdf) }] } : {}),
-    });
-    if (!bestaetigung.ok) {
-      await warnung(env, "bestaetigung", absender, `Bestätigung an ${d.email} konnte nicht versendet werden`, d, warteliste);
+    const tags = typ => [{ name: "typ", value: typ }, { name: "anfrage", value: d.buchungsId }];
+    // Vollständiger Versandauftrag – wird bei Problemen unverändert zwischengespeichert und später erneut gesendet
+    const auftrag = {
+      d, warteliste, absender, versuche: 0, erstellt: Date.now(),
+      intern: {
+        key: `intern-${d.buchungsId}`, erledigt: false,
+        payload: {
+          from: absender, to: [env.MAIL_TO], reply_to: d.email, tags: tags("intern"),
+          subject: `${art === "interesse" ? `Neue Interessentenanmeldung ${d.standort}` : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}: ${d.vorname} ${d.nachname}`,
+          html: mailSchule(d, warteliste),
+        },
+      },
+      bestaetigung: {
+        key: `bestaetigung-${d.buchungsId}`, erledigt: false,
+        payload: {
+          from: absender, to: [d.email], reply_to: env.REPLY_TO || env.MAIL_TO, tags: tags("bestaetigung"),
+          subject: fuelle(vorlage.betreff, werte, false),
+          html: rahmen(textZuHtml(vorlage.text, werte)),
+          ...(pdfUrl ? { attachments: [{ path: pdfUrl, filename: dateiname(kurs.pdf) }] } : {}),
+        },
+      },
+    };
+
+    // 1) Interne Mail an die Schule, 2) Bestätigung an die anfragende Person
+    const erg = await versende(env, auftrag);
+    const artAntwort = art === "bestaetigung" ? "probetraining" : art;
+    if (erg.fertig) return antwort({ ok: true, art: artAntwort });
+
+    // Bestätigung endgültig abgelehnt (z. B. ungültige Empfängeradresse), interne Mail ist angekommen
+    if (auftrag.intern.erledigt && erg.bestaetigung && !erg.bestaetigung.wiederholbar) {
+      await warnung(env, "bestaetigung", absender, `Bestätigung an ${d.email} wurde abgelehnt (${erg.bestaetigung.grund}) – bitte die Person direkt kontaktieren`, d, warteliste);
       return antwort(
         {
           ok: false,
-          error: bestaetigung.konflikt
+          error: erg.bestaetigung.konflikt
             ? FEHLER_NEU_LADEN
-            : "Die Bestätigungs-E-Mail konnte nicht verschickt werden. Bitte prüfe deine E-Mail-Adresse und versuche es erneut. Deine Angaben sind bei uns eingegangen, wir melden uns ggf. telefonisch.",
+            : "Die Bestätigungs-E-Mail konnte nicht verschickt werden. Bitte prüfe deine E-Mail-Adresse. Deine Angaben sind bei uns eingegangen, wir melden uns ggf. telefonisch.",
         },
-        502
+        erg.bestaetigung.konflikt ? 409 : 502
       );
     }
+    if (!auftrag.intern.erledigt && erg.intern?.konflikt) return antwort({ ok: false, error: FEHLER_NEU_LADEN }, 409);
 
-    return antwort({ ok: true, art: art === "bestaetigung" ? "probetraining" : art });
+    // Vorübergehendes Problem: Anfrage zwischenspeichern und später automatisch erneut senden
+    if (await zwischenspeichern(env, auftrag)) {
+      console.log("Anfrage zwischengespeichert", d.buchungsId, erg.intern?.grund || erg.bestaetigung?.grund);
+      return antwort({ ok: true, art: artAntwort, verzoegert: true, intern: auftrag.intern.erledigt });
+    }
+    // Kein Zwischenspeicher verfügbar: Warnung versuchen und Ersatzweg im Formular anbieten
+    if (auftrag.intern.erledigt) {
+      await warnung(env, "bestaetigung", absender, `Bestätigung an ${d.email} konnte nicht versendet werden (${erg.bestaetigung?.grund})`, d, warteliste);
+      return antwort({ ok: false, error: "Deine Angaben sind bei uns eingegangen, die Bestätigungs-E-Mail konnte aber gerade nicht verschickt werden. Wir melden uns bei dir." }, 502);
+    }
+    return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
+  },
+
+  // Cron-Trigger: zwischengespeicherte Anfragen erneut versenden
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(wiederholeZwischengespeicherte(env));
   },
 };
+
+// ---------- Versand, Zwischenspeicher, Wiederholung ----------
+
+async function versende(env, auftrag) {
+  const erg = {};
+  for (const schritt of ["intern", "bestaetigung"]) {
+    const m = auftrag[schritt];
+    if (m.erledigt) continue;
+    const r = await sendMail(env, m.key, m.payload);
+    erg[schritt] = r;
+    if (r.ok) m.erledigt = true;
+    else if (schritt === "intern") break; // ohne interne Mail keine Bestätigung – die Schule muss zuerst Bescheid wissen
+  }
+  erg.fertig = auftrag.intern.erledigt && auftrag.bestaetigung.erledigt;
+  return erg;
+}
+
+async function zwischenspeichern(env, auftrag) {
+  if (!env.ANFRAGEN) return false;
+  try {
+    const rest = Math.max(60, AUFBEWAHRUNG_SEK - Math.floor((Date.now() - auftrag.erstellt) / 1000));
+    await env.ANFRAGEN.put(`anfrage:${auftrag.d.buchungsId}`, JSON.stringify(auftrag), { expirationTtl: rest });
+    return true;
+  } catch (e) {
+    console.log("Zwischenspeichern fehlgeschlagen", String(e));
+    return false;
+  }
+}
+
+async function wiederholeZwischengespeicherte(env) {
+  if (!env.ANFRAGEN || !env.RESEND_API_KEY) return { offen: 0 };
+  const liste = await env.ANFRAGEN.list({ prefix: "anfrage:", limit: 50 });
+  let erledigt = 0;
+  for (const k of liste.keys) {
+    const roh = await env.ANFRAGEN.get(k.name);
+    if (!roh) continue;
+    const auftrag = JSON.parse(roh);
+    const erg = await versende(env, auftrag);
+    if (erg.fertig) {
+      await env.ANFRAGEN.delete(k.name);
+      erledigt++;
+      continue;
+    }
+    // Bestätigung endgültig abgelehnt → Schule informieren, Auftrag beenden
+    if (auftrag.intern.erledigt && erg.bestaetigung && !erg.bestaetigung.wiederholbar && !erg.bestaetigung.konflikt) {
+      await warnung(env, "bestaetigung", auftrag.absender, `Bestätigung an ${auftrag.d.email} wurde abgelehnt (${erg.bestaetigung.grund}) – bitte die Person direkt kontaktieren`, auftrag.d, auftrag.warteliste);
+      await env.ANFRAGEN.delete(k.name);
+      continue;
+    }
+    auftrag.versuche++;
+    if (WARN_NACH_VERSUCHEN.includes(auftrag.versuche)) {
+      const was = auftrag.intern.erledigt ? `Bestätigung an ${auftrag.d.email}` : "interne Benachrichtigung";
+      await warnung(env, `verzoegert-${auftrag.versuche}`, auftrag.absender, `Versand verzögert: ${was} konnte nach ${auftrag.versuche} Versuchen noch nicht zugestellt werden (${(erg.intern || erg.bestaetigung)?.grund}). Es wird weiter versucht.`, auftrag.d, auftrag.warteliste);
+    }
+    await zwischenspeichern(env, auftrag);
+  }
+  return { offen: liste.keys.length - erledigt, erledigt };
+}
+
+// ---------- Resend-Webhook: nachträglich unzustellbare Mails ----------
+
+const WEBHOOK_EREIGNISSE = { "email.bounced": "unzustellbar (Bounce)", "email.failed": "Versand fehlgeschlagen", "email.complained": "als Spam markiert" };
+
+async function resendWebhook(request, env) {
+  const ok = (status = 200) => new Response(null, { status });
+  if (request.method !== "POST" || !env.RESEND_WEBHOOK_SECRET) return ok(404);
+  const body = await request.text();
+  if (!(await pruefeSvix(env.RESEND_WEBHOOK_SECRET, request.headers, body))) return ok(401);
+  let ev;
+  try { ev = JSON.parse(body); } catch { return ok(400); }
+  const grund = WEBHOOK_EREIGNISSE[ev.type];
+  const daten = ev.data || {};
+  if (!grund) return ok(); // z. B. email.delivered / email.delivery_delayed (Resend versucht weiter) → nichts zu tun
+  const an = [].concat(daten.to || []).join(", ");
+  const tagWert = name => {
+    const t = daten.tags;
+    if (Array.isArray(t)) return t.find(x => x && x.name === name)?.value || "";
+    return (t && t[name]) || "";
+  };
+  const typ = tagWert("typ") || (an.includes(env.MAIL_TO) ? "intern" : "bestaetigung");
+  if (typ === "warnung") return ok(); // keine Warnung über eine Warnung
+  const empfaenger = [env.MAIL_TO, env.WARN_TO].filter(Boolean);
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">
+<p style="color:#b91c1c;font-weight:bold">Eine E-Mail wurde nachträglich als „${esc(grund)}“ gemeldet.</p>
+<p><strong>Art:</strong> ${typ === "intern" ? "Interne Benachrichtigung an die Schule" : "Bestätigung an Interessent/in"}<br>
+<strong>Empfänger:</strong> ${esc(an)}<br><strong>Betreff:</strong> ${esc(daten.subject || "")}<br>
+<strong>Anfrage-ID:</strong> ${esc(tagWert("anfrage") || "–")}</p>
+<p>${typ === "intern"
+    ? "Die Angaben der Anfrage stehen nicht in dieser Warnung (es wird nichts gespeichert). Bitte im Resend-Dashboard unter „Emails“ nachsehen und das Postfach prüfen."
+    : "Bitte die interne Mail zu dieser Anfrage im Postfach suchen (E-Mail-Adresse oder Anfrage-ID) und die Person telefonisch kontaktieren."}</p></div>`;
+  const res = await sendMail(env, `webhook-${request.headers.get("svix-id")}`, {
+    from: `Probetraining-Formular <${env.MAIL_FROM_ADDRESS}>`,
+    to: typ === "intern" && env.WARN_TO ? [env.WARN_TO] : empfaenger,
+    subject: `⚠ E-Mail ${grund}: ${daten.subject || an}`,
+    html,
+    tags: [{ name: "typ", value: "warnung" }],
+  });
+  // Bei Fehlschlag 500 zurückgeben – Resend stellt den Webhook dann später erneut zu
+  return ok(res.ok ? 200 : 500);
+}
+
+async function pruefeSvix(secret, headers, body) {
+  const id = headers.get("svix-id"), ts = headers.get("svix-timestamp"), sig = headers.get("svix-signature");
+  if (!id || !ts || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // höchstens 5 Minuten alt
+  try {
+    const roh = Uint8Array.from(atob(secret.replace(/^whsec_/, "")), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", roh, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`));
+    const erwartet = btoa(String.fromCharCode(...new Uint8Array(mac)));
+    return sig.split(" ").some(s => s.split(",")[1] === erwartet);
+  } catch {
+    return false;
+  }
+}
+
 
 const FEHLER_NEU_LADEN = "Bitte lade die Seite neu und sende das Formular noch einmal ab.";
 
@@ -252,25 +413,33 @@ async function sendMail(env, idempotencyKey, payload) {
       },
       body: JSON.stringify(payload),
     });
-    if (!r.ok) console.log("Resend-Fehler", r.status, await r.text());
-    // 409 = gleiche Einmal-ID mit anderen Angaben (Formular wurde nach einem Fehler geändert)
-    return { ok: r.ok, konflikt: r.status === 409 };
+    if (r.ok) return { ok: true };
+    const text = await r.text();
+    console.log("Resend-Fehler", r.status, text);
+    let name = "";
+    try { name = JSON.parse(text).name || ""; } catch {}
+    // 409 invalid_idempotent_request = gleiche Einmal-ID mit anderen Angaben (Formular wurde nach einem Fehler geändert)
+    const konflikt = r.status === 409 && name !== "concurrent_idempotent_requests";
+    // Wiederholbar: Limit erreicht (429), Serverfehler (5xx), gleichzeitige Anfrage, API-Schlüssel ungültig (401/403 → nach Korrektur klappt es)
+    const wiederholbar = !konflikt && (r.status === 429 || r.status >= 500 || r.status === 409 || r.status === 401 || r.status === 403);
+    return { ok: false, konflikt, wiederholbar, grund: `HTTP ${r.status}${name ? ` ${name}` : ""}` };
   } catch (e) {
     console.log("Resend nicht erreichbar", String(e));
-    return { ok: false };
+    return { ok: false, wiederholbar: true, grund: "Resend nicht erreichbar" };
   }
 }
 
 async function warnung(env, typ, absender, grund, d, warteliste, pdfUrl) {
   const res = await sendMail(env, `warnung-${typ}-${d.buchungsId}`, {
     from: absender,
-    to: [env.MAIL_TO],
+    to: [env.MAIL_TO, env.WARN_TO].filter(Boolean),
+    tags: [{ name: "typ", value: "warnung" }],
     reply_to: d.email,
     subject: `⚠ Versandproblem Probetraining: ${d.vorname} ${d.nachname}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">
 <p style="color:#b91c1c;font-weight:bold">${esc(grund)}</p>
 ${pdfUrl ? `<p>PDF: ${esc(pdfUrl)}</p>` : ""}
-<p>Bitte die Person direkt kontaktieren. Die Person hat im Formular eine Fehlermeldung gesehen.</p>
+<p>Bitte die Person direkt kontaktieren.</p>
 ${mailSchule(d, warteliste)}</div>`,
   });
   if (!res.ok) console.log("Auch die Warnmail konnte nicht versendet werden", grund);
@@ -407,7 +576,8 @@ function mailSchule(d, warteliste) {
     !warteliste && zeile("2. Probetraining", esc(d.termin2)),
     warteliste && d.alternativ && zeile("Alternative Trainingszeit", esc(d.alternativ)),
     d.nachricht && zeile("Nachricht", esc(d.nachricht).replace(/\n/g, "<br>")),
-    zeile("Buchungs-ID", `<span style="color:#6b7280;font-size:12px;">${esc(d.buchungsId)}</span>`),
+    d.eingegangen && zeile("Eingegangen", esc(d.eingegangen)),
+    zeile("Anfrage-ID", `<span style="color:#6b7280;font-size:12px;">${esc(d.buchungsId)}</span>`),
   ]
     .filter(Boolean)
     .join("");

@@ -30,6 +30,8 @@ jobs:
       - run: pnpm build
         env:
           VITE_FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT }}
+          # Erst beim Go-live auf „erlauben“ setzen (Settings → Secrets and variables → Actions → Variables)
+          INDEXIERUNG: ${{ vars.INDEXIERUNG }}
       - name: Worker-Syntax prüfen
         run: node --check worker/src/index.js
       - name: Build-Ergebnis zur internen Prüfung ablegen (nur Entwicklungszweig, keine Veröffentlichung)

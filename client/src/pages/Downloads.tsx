@@ -15,12 +15,8 @@ import {
 import { Download, FileText, Calendar, CalendarOff, MapPin, Archive, ChevronDown } from "lucide-react";
 
 // Inhalte: Pages CMS → „Ferienzeiten“, „Downloads“ und „Download-Kategorien“.
-// Reihenfolge der Ferienspalten laut Vorgabe; weitere Standorte werden hinten angehängt.
-const FERIEN_REIHENFOLGE = ["leutkirch", "heimenkirch", "kisslegg"];
-const ferienStandorte = [
-  ...FERIEN_REIHENFOLGE.map(id => standorte.find(s => s.id === id)).filter(Boolean),
-  ...standorte.filter(s => !FERIEN_REIHENFOLGE.includes(s.id)),
-] as typeof standorte;
+// Ferienspalten in der zentralen Reihenfolge (nach Trainingstag: Leutkirch, Heimenkirch, Kißlegg)
+const ferienStandorte = standorte;
 
 function zeitraum(von: string, bis?: string) {
   return bis && bis !== von ? `${datumDe(von)} – ${datumDe(bis)}` : datumDe(von);

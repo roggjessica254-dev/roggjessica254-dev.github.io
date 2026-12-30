@@ -8,8 +8,9 @@
       "standort": "alle",
       "datum": "",
       "datei": "/files/ausschreibung-zeltlager-2026_082cd6ee.pdf",
-      "status": "sichtbar",
-      "ablaufdatum": ""
+      "status": "archiviert",
+      "ablaufdatum": "",
+      "archiv_ab": ""
     },
     {
       "id": "zeltlager-2026-anmeldung",
@@ -19,8 +20,9 @@
       "standort": "alle",
       "datum": "",
       "datei": "/files/anmeldung-zeltlager-2026_7a447653.pdf",
-      "status": "sichtbar",
-      "ablaufdatum": ""
+      "status": "archiviert",
+      "ablaufdatum": "",
+      "archiv_ab": ""
     },
     {
       "id": "jahresplaner-2026",
@@ -31,7 +33,8 @@
       "datum": "",
       "datei": "/files/jahresplaner-2026_4cec1bc4.pdf",
       "status": "sichtbar",
-      "ablaufdatum": ""
+      "ablaufdatum": "",
+      "archiv_ab": "2027-01-01"
     },
     {
       "id": "infoblatt-mitgliedsvertrag",
@@ -42,7 +45,8 @@
       "datum": "",
       "datei": "/files/infoblatt-mitgliedsvertrag-2026_1ec6debe.pdf",
       "status": "ausgeblendet",
-      "ablaufdatum": ""
+      "ablaufdatum": "",
+      "archiv_ab": ""
     }
   ]
 }

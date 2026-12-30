@@ -13,11 +13,18 @@ import { pfad, istGeplant, adresseZeile, zeitText } from "../shared/standorte.js
 const root = path.resolve(import.meta.dirname, "..");
 const dist = process.env.DIST_DIR || path.join(root, "dist");
 const BASIS = "https://www.jessistaekwondoschule.de";
+// Indexierungsschutz: Solange INDEXIERUNG nicht ausdrücklich „erlauben“ ist (GitHub → Settings → Variables),
+// erhält jede Seite „noindex“ und robots.txt sperrt alles. So landet die Vorschau (github.io) nicht bei Google.
+// Erst beim Go-live mit der eigenen Domain auf „erlauben“ setzen.
+const INDEXIERUNG = process.env.INDEXIERUNG === "erlauben";
+// Seiten, deren Inhalt unter einer anderen Adresse liegt → Canonical dorthin
+const CANONICAL_ZIEL = { "/jugendliche-erwachsene": "/jugendliche" };
 const lies = f => JSON.parse(fs.readFileSync(path.join(root, "content", f), "utf8"));
 const indexHtml = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 
 const standortDaten = lies("standorte.json");
-const META = seitenMeta(standortDaten);
+const lernvideos = lies("lernvideos.json");
+const META = seitenMeta({ ...standortDaten, guertel: lernvideos.guertel || [] });
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -52,9 +59,10 @@ function seite(route, ld) {
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(m.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(m.description)}" />`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(ld)}</script>`);
-  const canonical = `<link rel="canonical" href="${BASIS}${route === "/" ? "/" : route}" />`;
+  const ziel = CANONICAL_ZIEL[route] || (route.startsWith("/lernvideos/") && !aktiveGuertel.has(route) ? "/lernvideos" : route);
+  const canonical = `<link rel="canonical" href="${BASIS}${ziel === "/" ? "/" : ziel}" />`;
   html = html.replace("</head>", `    ${canonical}\n  </head>`);
-  if (route === "/danke") html = html.replace("</head>", `    <meta name="robots" content="noindex" />\n  </head>`);
+  if (!INDEXIERUNG || route === "/danke") html = html.replace("</head>", `    <meta name="robots" content="noindex" />\n  </head>`);
   return html;
 }
 
@@ -70,7 +78,10 @@ const routes = [
   ...standortDaten.standorte.map(pfad),
   "/ueber-uns", "/mitgliedsbeitraege", "/downloads", "/schulprojekte", "/faq", "/kontakt",
   "/impressum", "/datenschutz", "/danke", "/aktuelles", "/lernvideos",
+  // Dauerhafte Direktlinks je Gürtelgrad (auch noch nicht freigeschaltete – sie zeigen dann die Übersicht)
+  ...(lernvideos.guertel || []).map(g => `/lernvideos/${g.id}`),
 ];
+const aktiveGuertel = new Set((lernvideos.guertel || []).filter(g => g.aktiv).map(g => `/lernvideos/${g.id}`));
 
 // Aktuelles: nur veröffentlichte Beiträge (Entwürfe erhalten keine Seite)
 const newsDir = path.join(root, "content", "aktuelles");
@@ -136,13 +147,23 @@ for (const f of fs.readdirSync(files)) {
 }
 
 // ---------- Sitemap ----------
-const sitemapRoutes = ["/", ...routes.filter(r => !["/danke", "/jugendliche-erwachsene"].includes(r) && (!r.startsWith("/aktuelles/") || news.includes(r)))];
+const sitemapRoutes = ["/", ...routes.filter(r =>
+  !["/danke", "/jugendliche-erwachsene"].includes(r) &&
+  (!r.startsWith("/aktuelles/") || news.includes(r)) &&
+  (!r.startsWith("/lernvideos/") || aktiveGuertel.has(r))
+)];
 fs.writeFileSync(
   path.join(dist, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapRoutes
     .map(u => `  <url><loc>${BASIS}${u === "/" ? "/" : u}</loc></url>`)
     .join("\n")}\n</urlset>\n`
 );
-fs.writeFileSync(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASIS}/sitemap.xml\n`);
+fs.writeFileSync(
+  path.join(dist, "robots.txt"),
+  INDEXIERUNG
+    ? `User-agent: *\nAllow: /\nDisallow: /danke\nSitemap: ${BASIS}/sitemap.xml\n`
+    : `# Vorschau – Indexierung gesperrt (Variable INDEXIERUNG nicht auf „erlauben“)\nUser-agent: *\nDisallow: /\n`
+);
 
+console.log(INDEXIERUNG ? "Indexierung: ERLAUBT" : "Indexierung: gesperrt (Vorschau)");
 console.log(`Postbuild: ${routes.length + 1} Seiten, ${weiterleitungen} Download-Links, Sitemap mit ${sitemapRoutes.length} Adressen.`);

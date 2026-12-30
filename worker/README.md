@@ -31,3 +31,29 @@ Zuverlässigkeit:
    - `MAIL_TO` = `probetraining@jessistaekwondoschule.de`
 4. Die Worker-Adresse (z. B. `https://probetraining.NAME.workers.dev`) in GitHub unter Settings → Secrets and
    variables → Actions → **Variables** als `FORM_ENDPOINT` eintragen.
+
+## Ausfallsicherheit (empfohlen, kostenlos)
+
+Damit keine Anfrage unbemerkt verloren geht, wenn Resend kurz ausfällt oder das Tageslimit (100 Mails, kostenloser Tarif) erreicht ist:
+
+| Fall | Was passiert |
+|---|---|
+| Interne Mail klappt nicht | Bestätigung wird **zurückgehalten**, Anfrage zwischengespeichert, alle 15 Min. neuer Versuch – erst intern, dann Bestätigung |
+| Intern ok, Bestätigung klappt vorübergehend nicht | Bestätigung wird automatisch nachgeschickt (keine doppelte interne Mail) |
+| Bestätigung endgültig abgelehnt (z. B. Tippfehler in der Adresse) | Person sieht Hinweis, Schule bekommt Warnmail |
+| Tages-/Monatslimit erreicht, Resend nicht erreichbar | Zwischenspeichern + automatische Wiederholung; nach ca. 1 h, 6 h und 24 h Hinweis „Versand verzögert“ an die Schule |
+| Mail wird nachträglich unzustellbar (Bounce) | Resend meldet das per Webhook → Warnmail an die Schule |
+| Nicht einmal Zwischenspeichern möglich | Formular zeigt „Angaben per E-Mail senden“ (vorausgefüllt) und die Telefonnummer |
+
+Zwischengespeichert wird nur, solange der Versand aussteht (höchstens 14 Tage), danach automatisch gelöscht.
+
+**Einrichtung im Cloudflare-Dashboard (Workers & Pages → Worker):**
+
+1. *Storage & Databases → KV → Create namespace* `jts-anfragen`. Im Worker unter *Settings → Bindings → Add → KV namespace*: Variable **`ANFRAGEN`**, Namespace `jts-anfragen`.
+2. *Settings → Triggers → Cron Triggers → Add*: `*/15 * * * *`.
+3. Optional *Settings → Variables*: **`WARN_TO`** = zweite Adresse für Warnungen (z. B. `info@jessistaekwondoschule.de`).
+4. Resend-Webhook: In Resend *Webhooks → Add Endpoint*, URL `https://<worker-adresse>/resend-webhook`, Ereignisse `email.bounced`, `email.failed`, `email.complained`. Den angezeigten Signing Secret (`whsec_…`) im Worker als Secret **`RESEND_WEBHOOK_SECRET`** hinterlegen.
+
+Ohne diese Schritte funktioniert das Formular wie bisher; nur die automatische Wiederholung und die Bounce-Meldungen fehlen.
+
+**Grenzen:** Fällt Resend länger aus, können auch die Warnmails nicht verschickt werden – die Anfrage bleibt aber gespeichert und wird nachgeholt. Kostenlose KV-Grenze: 1.000 Schreibvorgänge pro Tag (weit mehr als nötig).

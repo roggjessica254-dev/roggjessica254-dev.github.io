@@ -556,6 +556,12 @@ content:
           label: Ausgeblendet
         - value: archiviert
           label: Archiviert
+    - name: archiv_ab
+      label: Automatisch ins Archiv ab (optional)
+      type: date
+      description: Ab diesem Tag erscheint das Dokument automatisch im Archiv – z. B. der Jahresplaner zum Jahreswechsel.
+      options:
+        format: yyyy-MM-dd
     - name: ablaufdatum
       label: Automatisch ausblenden ab (optional)
       type: date
@@ -725,21 +731,62 @@ content:
       type: string
       list: true
 - name: lernvideos
-  label: Lernvideos (YouTube)
+  label: Lernvideos
   type: file
   path: content/lernvideos.json
   format: json
   fields:
+  - name: guertel
+    label: Gürtelgrade
+    description: 'Mit „Anzeigen“ wird ein Gürtelgrad auf der Website freigeschaltet. Direktlink zum Weitergeben (WhatsApp, E-Mail, QR-Code): www.jessistaekwondoschule.de/lernvideos/<Kennung>, z. B. /lernvideos/gelbgurt.'
+    type: object
+    list:
+      collapsible:
+        collapsed: true
+        summary: '{name}'
+    fields:
+    - name: id
+      label: Kennung (Direktlink)
+      type: string
+      readonly: true
+      description: Nicht änderbar – sonst funktionieren weitergegebene Links nicht mehr.
+    - name: name
+      label: Name
+      type: string
+      required: true
+    - name: aktiv
+      label: Anzeigen
+      type: boolean
+      default: false
   - name: videos
     label: Videos
+    description: Reihenfolge per Verschieben ändern. „Sichtbar“ ausschalten blendet ein Video aus, ohne es zu löschen.
     type: object
-    list: true
+    list:
+      collapsible:
+        collapsed: true
+        summary: '{titel}'
     fields:
+    - name: titel
+      label: Titel
+      type: string
+      required: true
+    - name: url
+      label: YouTube-Link
+      type: string
+      required: true
+      pattern: ^https://(www\.)?(youtube\.com|youtu\.be)/
+      description: Link aus YouTube kopieren (Teilen → Link kopieren). Das Video öffnet sich erst beim Anklicken.
+    - name: beschreibung
+      label: Kurzbeschreibung
+      type: string
     - name: guertel
-      label: Gürtelstufe
+      label: Gürtelgrade
       type: select
       required: true
+      description: Ein Video kann mehreren Gürtelgraden zugeordnet werden.
       options:
+        multiple: true
         values:
         - value: weissgurt
           label: Weißgurt
@@ -763,14 +810,7 @@ content:
           label: Braun-Schwarz-Gurt
         - value: schwarzgurt
           label: Schwarzgurt
-    - name: titel
-      label: Titel
-      type: string
-      required: true
-    - name: url
-      label: YouTube-Link
-      type: string
-      required: true
-    - name: beschreibung
-      label: Kurzbeschreibung
-      type: string
+    - name: sichtbar
+      label: Sichtbar
+      type: boolean
+      default: true

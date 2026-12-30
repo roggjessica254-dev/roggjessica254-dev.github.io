@@ -8,6 +8,7 @@ import startseiteData from "@content/startseite.json";
 import beitraegeData from "@content/beitraege.json";
 import trainerData from "@content/trainer.json";
 import { seitenMeta } from "@shared/seiten-meta.js";
+import { sortiereStandorte } from "@shared/standorte.js";
 
 // ---------- Aktuelles ----------
 type GalerieBild = { bild: string; vollstaendig?: boolean; ausschnitt?: string };
@@ -101,6 +102,7 @@ export type DownloadEintrag = {
   datei: string;
   status: DownloadStatus;
   ablaufdatum?: string; // ab diesem Tag automatisch ausgeblendet
+  archiv_ab?: string; // ab diesem Tag automatisch im Archiv
 };
 export type DownloadKategorie = { id: string; name: string; beschreibung?: string };
 
@@ -118,12 +120,15 @@ function abgelaufen(d: DownloadEintrag) {
 }
 
 /** Auf der Website angezeigte Downloads (Status „sichtbar“, nicht abgelaufen), in der Reihenfolge aus Pages CMS */
+function imArchiv(d: DownloadEintrag) {
+  return d.status === "archiviert" || (d.status === "sichtbar" && !!d.archiv_ab && d.archiv_ab <= heuteIso());
+}
 export function sichtbareDownloads(): DownloadEintrag[] {
-  return alleDownloads.filter(d => d.status === "sichtbar" && !abgelaufen(d));
+  return alleDownloads.filter(d => d.status === "sichtbar" && !imArchiv(d) && !abgelaufen(d));
 }
 /** Archivierte Downloads (eigener, eingeklappter Bereich) */
 export function archivierteDownloads(): DownloadEintrag[] {
-  return alleDownloads.filter(d => d.status === "archiviert" && !abgelaufen(d));
+  return alleDownloads.filter(d => imArchiv(d) && !abgelaufen(d));
 }
 /** Jahresplaner eines Standorts (dieselbe Datei wie im Downloadbereich) */
 export function jahresplanerFuer(standortId: string): DownloadEintrag | undefined {
@@ -151,12 +156,13 @@ export function datumDe(iso?: string): string {
 }
 
 // ---------- Lernvideos ----------
-export type LernVideo = { guertel: string; titel: string; url: string; beschreibung?: string };
+export type LernVideo = { guertel: string[]; titel: string; url: string; beschreibung?: string; sichtbar?: boolean };
 export type Guertel = { id: string; name: string; aktiv: boolean };
 export const guertelgrade = (lernvideosData.guertel || []) as Guertel[];
-export const lernvideos: LernVideo[] = (lernvideosData.videos || []).filter(
-  (v: LernVideo) => v && v.titel && v.url
-);
+/** Sichtbare Videos in der Reihenfolge aus Pages CMS; ein Video kann mehreren Gürtelgraden zugeordnet sein */
+export const lernvideos: LernVideo[] = ((lernvideosData.videos || []) as LernVideo[])
+  .filter(v => v && v.titel && v.url && v.sichtbar !== false)
+  .map(v => ({ ...v, guertel: Array.isArray(v.guertel) ? v.guertel : [v.guertel as unknown as string] }));
 
 // ---------- Standorte & Trainingsgruppen ----------
 export type Gruppe = {
@@ -188,7 +194,9 @@ export type StandortDaten = {
   einstiegstermine: { datum: string; ersatz_zweiter_termin?: string; hinweis?: string }[];
   gruppen: Gruppe[];
 };
-export const standortDaten = standorteData as unknown as { altershinweis: string; standorte: StandortDaten[] };
+const standortRoh = standorteData as unknown as { altershinweis: string; standorte: StandortDaten[] };
+// Überall chronologisch nach Trainingstag sortiert (Leutkirch Di → Heimenkirch Do → Kißlegg Fr)
+export const standortDaten = { ...standortRoh, standorte: sortiereStandorte(standortRoh.standorte) as StandortDaten[] };
 export const standorte = standortDaten.standorte;
 export const altershinweis = standortDaten.altershinweis;
 export function standortById(id: string) {
@@ -229,7 +237,7 @@ export type Trainer = {
 export const trainer = ((trainerData.trainer || []) as Trainer[]).filter(t => t && t.name && t.sichtbar !== false);
 
 // ---------- Seitentitel ----------
-const META = seitenMeta(standortDaten) as Record<string, { title: string; description: string }>;
+const META = seitenMeta({ ...standortDaten, guertel: guertelgrade }) as Record<string, { title: string; description: string }>;
 export function meta(route: string) {
   return META[route] || META["/"];
 }
