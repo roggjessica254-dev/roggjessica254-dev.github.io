@@ -45,7 +45,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Heimenkirch_Kinder_1.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 1"
         },
         {
           "id": "hk-kinder-jugend-10-16",
@@ -61,7 +61,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Heimenkirch_Kinder_2.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 2"
         }
       ]
     },
@@ -108,7 +108,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Kisslegg_Kinder_1.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 1"
         },
         {
           "id": "kl-kinder-10-14",
@@ -123,7 +123,7 @@
           ],
           "voll": true,
           "pdf": "/files/dokumente/Probetraining_Kisslegg_Kinder_2.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 2"
         },
         {
           "id": "kl-jugend-erwachsene-15",
@@ -139,7 +139,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Kisslegg_Jugendliche_Erwachsene.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Jugendliche und Erwachsene"
         }
       ]
     },
@@ -149,12 +149,12 @@
       "status": "geplant",
       "eroeffnung_text": "Mitte Februar 2027",
       "bundesland": "Baden-Württemberg",
-      "trainingsort": "PEAKS fitness & wellness",
-      "strasse": "Memminger Straße 68",
+      "trainingsort": "Fitnessstudio PEAKS",
+      "strasse": "Memminger Str. 68",
       "plz": "88299",
       "ort": "Leutkirch im Allgäu",
       "trainingstag": "Dienstag",
-      "kurzbeschreibung": "Neuer Standort im PEAKS fitness & wellness – Training jeden Dienstag. Eröffnung geplant für Mitte Februar 2027.",
+      "kurzbeschreibung": "Neuer Standort im Fitnessstudio PEAKS – Training jeden Dienstag. Eröffnung geplant für Mitte Februar 2027.",
       "beschreibung": "In Leutkirch im Allgäu bieten wir Taekwondo für Kinder ab fünf Jahren sowie für Kinder und Jugendliche in zwei Trainingsgruppen an.\n\nZur Eröffnung ist eine Vorführung geplant. Den genauen Termin geben wir rechtzeitig bekannt.\n\nNach der Eröffnung kannst du ein kostenloses Probetraining machen und anschließend ins reguläre Training einsteigen.\n\nDu möchtest informiert werden, sobald der Eröffnungstermin feststeht? Dann melde dich unverbindlich als Interessent an.",
       "vor_ort": [],
       "einstiegstermine": [],
@@ -172,7 +172,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Leutkirch_Kinder_1.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 1"
         },
         {
           "id": "lk-kinder-jugend-10-16",
@@ -188,7 +188,7 @@
           ],
           "voll": false,
           "pdf": "/files/dokumente/Probetraining_Leutkirch_Kinder_2.pdf",
-          "mail_bezeichnung": ""
+          "mail_bezeichnung": "Kindergruppe 2"
         }
       ]
     }
