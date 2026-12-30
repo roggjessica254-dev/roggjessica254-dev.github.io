@@ -195,10 +195,12 @@ export default function Probetraining() {
             {/* Form */}
             <div>
               <div className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm sm:p-8">
+                {!interesse && (
                 <div className="mb-5 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
                   <svg className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <p className="text-amber-800 text-sm font-medium">Das Probetraining ist ausschließlich nach vorheriger Terminvereinbarung möglich. Wähle deinen Wunschtermin direkt im Formular.</p>
                 </div>
+                )}
                 <h2 className="text-2xl font-heading font-bold text-gray-900 mb-6">{interesse ? "Unverbindlich vormerken" : "Probetraining buchen"}</h2>
                 <p className="-mt-3 mb-6 text-sm leading-relaxed text-gray-600">Felder mit <span aria-hidden="true">*</span> sind erforderlich, damit wir deine Anfrage bearbeiten, einen Termin abstimmen und dir antworten können. Angaben ohne Sternchen sind freiwillig.</p>
                 <form onSubmit={handleSubmit} className="space-y-5">
@@ -296,7 +298,7 @@ export default function Probetraining() {
                       <option value="">Bitte wählen</option>
                       {standorte.map((st) => (
                         <option key={st.id} value={st.id}>
-                          {st.name}{istGeplant(st) ? ` (neu – Eröffnung ${st.eroeffnung_text})` : ""}
+                          {st.name}{istGeplant(st) ? " (neu)" : ""}
                         </option>
                       ))}
                     </select>
