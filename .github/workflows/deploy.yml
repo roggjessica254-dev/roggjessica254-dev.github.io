@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,6 +32,14 @@ jobs:
           VITE_FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT }}
       - name: Worker-Syntax prüfen
         run: node --check worker/src/index.js
+      - name: Build-Ergebnis zur internen Prüfung ablegen (nur Entwicklungszweig, keine Veröffentlichung)
+        if: github.ref == 'refs/heads/entwicklung'
+        run: |
+          cd dist
+          git init -q -b entwicklung-build
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build ${GITHUB_SHA}"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" entwicklung-build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
