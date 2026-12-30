@@ -44,7 +44,8 @@
             "kinder"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Heimenkirch_Kinder_1.pdf",
+          "mail_bezeichnung": ""
         },
         {
           "id": "hk-kinder-jugend-10-16",
@@ -59,7 +60,8 @@
             "jugendliche"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Heimenkirch_Kinder_2.pdf",
+          "mail_bezeichnung": ""
         }
       ]
     },
@@ -105,7 +107,8 @@
             "kinder"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Kisslegg_Kinder_1.pdf",
+          "mail_bezeichnung": ""
         },
         {
           "id": "kl-kinder-10-14",
@@ -119,7 +122,8 @@
             "kinder"
           ],
           "voll": true,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Kisslegg_Kinder_2.pdf",
+          "mail_bezeichnung": ""
         },
         {
           "id": "kl-jugend-erwachsene-15",
@@ -134,7 +138,8 @@
             "erwachsene"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Kisslegg_Jugendliche_Erwachsene.pdf",
+          "mail_bezeichnung": ""
         }
       ]
     },
@@ -166,7 +171,8 @@
             "kinder"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Leutkirch_Kinder_1.pdf",
+          "mail_bezeichnung": ""
         },
         {
           "id": "lk-kinder-jugend-10-16",
@@ -181,7 +187,8 @@
             "jugendliche"
           ],
           "voll": false,
-          "pdf": ""
+          "pdf": "/files/dokumente/Probetraining_Leutkirch_Kinder_2.pdf",
+          "mail_bezeichnung": ""
         }
       ]
     }

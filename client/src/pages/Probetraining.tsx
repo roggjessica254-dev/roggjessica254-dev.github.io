@@ -83,6 +83,12 @@ export default function Probetraining() {
       toast.error("Bitte geben Sie das Alter ein.");
       return;
     }
+    // Alter wird für die passende Bestätigungsmail gebraucht (Kind, Jugendliche, Erwachsene)
+    const alterZahl = Number((/\d{1,3}/.exec(formData.alter) || [])[0]);
+    if (!(alterZahl >= 3 && alterZahl <= 99)) {
+      toast.error("Bitte gib das Alter als Zahl an, zum Beispiel 7.");
+      return;
+    }
     if (!formData.phone.trim()) {
       toast.error("Bitte geben Sie Ihre Telefonnummer ein.");
       return;

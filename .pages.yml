@@ -153,6 +153,10 @@ content:
         type: string
         required: true
         description: z. B. „Kinder 6 bis 9 Jahre“
+      - name: mail_bezeichnung
+        label: Bezeichnung in E-Mails (optional)
+        type: string
+        description: Leer = Gruppenname ohne Altersangabe, z. B. „Kinder“. Die Altersangabe steht in der E-Mail separat darunter.
       - name: alter_von
         label: Alter von
         type: number
@@ -190,9 +194,9 @@ content:
         type: boolean
         default: false
       - name: pdf
-        label: PDF-Anhang für die Bestätigungsmail
+        label: Infoblatt für die Bestätigungsmail (PDF)
         type: file
-        description: Wird nur an Buchungen dieser Gruppe angehängt. Ohne PDF ist die Gruppe nicht buchbar (es wird nie eine andere Datei verschickt).
+        description: Genau dieses PDF geht bei einer Probetrainingsbuchung dieser Gruppe mit. Zum Austauschen einfach eine neue Datei wählen. Ohne PDF ist die Gruppe nicht buchbar. Bei Warteliste und Vormerkung wird kein PDF verschickt.
         options:
           extensions:
           - pdf
@@ -294,38 +298,238 @@ content:
   - name: absendername
     label: Absendername
     type: string
+    readonly: true
+    description: Fest eingestellt. Absender- und Antwortadresse werden im Mail-Dienst eingestellt, nicht hier.
+  - name: jugendlich_ab
+    label: Als jugendlich gilt ab (Jahre)
+    type: number
     required: true
-    description: Die Absenderadresse bleibt probetraining@jessistaekwondoschule.de.
-  - name: bestaetigung
-    label: Bestätigung Probetraining
-    description: 'Platzhalter: {anrede} {vorname} {nachname} {erziehungsberechtigter} {standort} {adresse} {gruppe} {trainingszeit} {termin1} {termin2} {buchungsdetails}. Leerzeile = neuer Absatz, „- “ = Aufzählung, **Wort** = fett. {buchungsdetails} fügt den Kasten mit Standort, Adresse, Gruppe, Zeit und beiden Terminen ein. Der PDF-Anhang kommt automatisch von der gebuchten Trainingsgruppe.'
+    description: Grenze zwischen Vorlage Kinder und Vorlage Jugendliche. Ab 18 gilt immer die Vorlage Erwachsene.
+  - name: grussformel
+    label: Grußformel
+    type: text
+    required: true
+    description: Wird unter jede E-Mail gesetzt, ohne weitere Signatur.
+  - name: probetraining_kind
+    label: Probetraining Kinder
     type: object
-    fields: &id002
+    description: 'Eltern melden ein Kind an (Variante A). PDF der Gruppe wird angehängt. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort} {datum1} {datum2} {wochentag1} {wochentag2}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
     - name: betreff
       label: Betreff
       type: string
       required: true
-    - name: text
-      label: Text
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
       type: text
       required: true
-  - name: warteliste
-    label: Bestätigung Warteliste (Kurs voll)
-    description: Keine Buchungsbestätigung. Das PDF der Gruppe wird mitgeschickt, falls vorhanden.
+    - name: box_titel
+      label: Überschrift der Infobox
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: probetraining_jugend
+    label: Probetraining Jugendliche
     type: object
-    fields: *id002
-  - name: interesse
-    label: Bestätigung Interessentenanmeldung (geplanter Standort)
-    description: Keine Buchungsbestätigung und kein PDF.
+    description: 'Eltern melden einen Jugendlichen an (Variante B). PDF der Gruppe wird angehängt. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort} {datum1} {datum2} {wochentag1} {wochentag2}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
+      type: text
+      required: true
+    - name: box_titel
+      label: Überschrift der Infobox
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: probetraining_erwachsen
+    label: Probetraining Erwachsene
     type: object
-    fields: *id002
-  - name: abweichungen
-    label: Abweichende Texte für einzelne Standorte oder Gruppen (optional)
-    description: Leere Felder übernehmen den Standard. Ein Eintrag mit Gruppe gilt vor einem Eintrag nur mit Standort.
+    description: 'Erwachsene melden sich selbst an, ebenso Jugendliche ohne eingetragene erziehungsberechtigte Person (Variante C). PDF der Gruppe wird angehängt. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort} {datum1} {datum2} {wochentag1} {wochentag2}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
+      type: text
+      required: true
+    - name: box_titel
+      label: Überschrift der Infobox
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: warteliste_kind
+    label: Warteliste Kinder und Jugendliche
+    type: object
+    description: 'Gruppe ist als voll markiert, Eltern melden an. Ohne PDF, ohne Termine. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
+      type: text
+      required: true
+    - name: box_titel
+      label: Überschrift der Infobox
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: warteliste_erwachsen
+    label: Warteliste Erwachsene
+    type: object
+    description: 'Gruppe ist als voll markiert, Anmeldung in direkter Ansprache. Ohne PDF, ohne Termine. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
+      type: text
+      required: true
+    - name: box_titel
+      label: Überschrift der Infobox
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: vormerkung
+    label: Interessentenanmeldung Leutkirch
+    type: object
+    description: 'Solange ein Standort den Status „geplant“ hat. Ohne PDF. Den Eröffnungszeitraum änderst du beim Standort. Platzhalter: {vorname_erziehungsberechtigter} {vorname_teilnehmer} {standort} {trainingsgruppe} {altersgruppe} {trainingstag} {trainingszeit} {trainingsstaette} {strasse} {postleitzahl} {ort} {eroeffnung}. Bitte ohne Ausrufezeichen, ohne Gedankenstriche, ohne Emojis und ohne Telefonnummer. Leerzeile = neuer Absatz.'
+    fields:
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: begruessung
+      label: Persönliche Begrüßung
+      type: string
+      required: true
+      description: z. B. Hallo {vorname_erziehungsberechtigter}, – ist der Vorname nicht sicher erkennbar, wird automatisch „Hallo,“ daraus.
+    - name: einleitung
+      label: Einleitungstext
+      type: text
+      required: true
+    - name: box_titel
+      label: Überschrift Trainingsort
+      type: string
+      description: Die Infobox mit Terminen und Trainingsort wird automatisch aus den Standortdaten befüllt.
+    - name: box_titel_gruppe
+      label: Überschrift Trainingsgruppe
+      type: string
+    - name: hinweise_titel
+      label: Überschrift Hinweise
+      type: string
+      description: Kann leer bleiben.
+    - name: hinweise
+      label: Hinweise zum Training
+      type: text
+    - name: abschluss
+      label: Abschlusstext
+      type: text
+  - name: intern
+    label: Interne Benachrichtigungen
+    type: object
+    description: Betreffzeilen der Mail an probetraining@. Antworten auf diese Mail gehen direkt an die anfragende Person. Hier ist {trainingsgruppe} der volle Gruppenname.
+    fields:
+    - name: betreff_probetraining
+      label: Betreff Probetraining
+      type: string
+      required: true
+    - name: betreff_warteliste
+      label: Betreff Warteliste
+      type: string
+      required: true
+    - name: betreff_vormerkung
+      label: Betreff Vormerkung
+      type: string
+      required: true
+  - name: standort_zusatz
+    label: Standortbezogene Zusatzinformationen
     type: object
     list:
       collapsible:
-        summary: '{standort} {gruppe} {mailart}'
+        collapsed: true
+        summary: '{standort}: {mailart}'
+    description: Zusätzlicher Absatz unter den Hinweisen, nur für einen Standort.
     fields:
     - name: standort
       label: Standort
@@ -333,50 +537,60 @@ content:
       required: true
       options:
         values:
+        - value: leutkirch
+          label: Leutkirch
         - value: heimenkirch
           label: Heimenkirch
         - value: kisslegg
           label: Kißlegg
-        - value: leutkirch
-          label: Leutkirch
-    - name: gruppe
-      label: Trainingsgruppe (leer = alle Gruppen des Standorts)
-      type: select
-      options:
-        values:
-        - value: hk-kinder-6-9
-          label: 01 Heimenkirch – Kinder 6–9
-        - value: hk-kinder-jugend-10-16
-          label: 02 Heimenkirch – Kinder und Jugendliche 10–16
-        - value: kl-kinder-6-9
-          label: 03 Kißlegg – Kinder 6–9
-        - value: kl-kinder-10-14
-          label: 04 Kißlegg – Kinder 10–14
-        - value: kl-jugend-erwachsene-15
-          label: 05 Kißlegg – Jugendliche und Erwachsene ab 15
-        - value: lk-kinder-5-9
-          label: 06 Leutkirch – Kinder 5–9
-        - value: lk-kinder-jugend-10-16
-          label: 07 Leutkirch – Kinder und Jugendliche 10–16
     - name: mailart
-      label: Gilt für
+      label: Für welche E-Mails
       type: select
+      default: probetraining
       options:
         values:
-        - value: bestaetigung
-          label: Bestätigung Probetraining
+        - value: probetraining
+          label: Probetraining
         - value: warteliste
           label: Warteliste
-        - value: interesse
-          label: Interessentenanmeldung
+        - value: vormerkung
+          label: Vormerkung
         - value: alle
           label: Alle
-    - name: betreff
-      label: Betreff (optional)
-      type: string
     - name: text
-      label: Text (optional)
+      label: Text
       type: text
+      required: true
+  - name: beschriftungen
+    label: Beschriftungen in der Infobox
+    type: object
+    fields:
+    - name: termin1
+      label: 1. Probetraining
+      type: string
+      required: true
+    - name: termin2
+      label: 2. Probetraining
+      type: string
+      required: true
+    - name: trainingsort
+      label: Trainingsort
+      type: string
+      required: true
+    - name: standort
+      label: Standort
+      type: string
+      required: true
+    - name: trainingsgruppe
+      label: Trainingsgruppe
+      type: string
+      required: true
+    - name: trainingszeit
+      label: Trainingszeit
+      type: string
+      required: true
+  description: 'Texte der automatischen E-Mails. Design, Logo, Absenderadresse und Antwortadresse sind fest eingestellt und ändern sich bei einer Textänderung nicht. Welche Vorlage verschickt wird, entscheidet das System: ab 18 Jahren Erwachsene; unter 18 mit eingetragener erziehungsberechtigter Person die Elternvorlage (Kinder oder Jugendliche nach Alter); unter 18 ohne erziehungsberechtigte Person die Vorlage mit direkter Ansprache (Erwachsene). Platzhalter: {vorname_erziehungsberechtigter} Vorname der erziehungsberechtigten Person · {vorname_teilnehmer} Vorname der angemeldeten Person · {standort} z. B. Kißlegg · {trainingsgruppe} z. B. Kinder · {altersgruppe} z. B. 6 bis 9 Jahre · {trainingstag} z. B. Freitag · {trainingszeit} z. B. 15:30 bis 16:30 Uhr · {trainingsstaette} z. B. Elements · {strasse} · {postleitzahl} · {ort} · {datum1} {datum2} Datum der Probetrainings (TT.MM.JJJJ) · {wochentag1} {wochentag2} · {eroeffnung} Eröffnungszeitraum (nur Vormerkung). Alle Werte kommen aus „Standorte,
+    Trainingsgruppen & Probetermine“.'
 - name: aktuelles
   label: Aktuelles (Beiträge)
   type: collection

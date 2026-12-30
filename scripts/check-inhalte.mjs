@@ -49,7 +49,9 @@ for (const s of standortDaten.standorte || []) {
     if (!(g.bereiche || []).length) hinweise.push(`${s.name} / ${g.name}: keinem Bereich (Kinder/Jugendliche/Erwachsene) zugeordnet – erscheint auf keiner Trainingsseite.`);
     // PDF der Gruppe (nie Ersatzdatei)
     if (g.pdf) {
-      if (!dateiDa(g.pdf)) fehler.push(`${s.name} / ${g.name}: PDF ${g.pdf} wurde nicht gefunden.`);
+      // Fehlt die Datei noch (z. B. Dateiname schon eingetragen, Upload folgt), ist die Gruppe nicht buchbar.
+      // Im Entwicklungszweig nur ein Hinweis, vor einer Veröffentlichung (main) ein Fehler.
+      if (!dateiDa(g.pdf)) (STRENG && s.status === "aktiv" ? fehler : hinweise).push(`${s.name} / ${g.name}: PDF ${g.pdf} wurde nicht gefunden${s.status === "aktiv" ? " – Gruppe ist nicht buchbar" : ""}.`);
       else if (!/\.pdf$/i.test(g.pdf)) fehler.push(`${s.name} / ${g.name}: Anhang ist keine PDF-Datei.`);
       else if (groesse(g.pdf) > 15 * MB) fehler.push(`${s.name} / ${g.name}: PDF ist größer als 15 MB.`);
       else if (groesse(g.pdf) > 4 * MB) hinweise.push(`${s.name} / ${g.name}: PDF ist ${(groesse(g.pdf) / MB).toFixed(1)} MB groß – unter 2 MB wäre für Handys besser.`);
@@ -76,25 +78,57 @@ for (const [sid, e] of Object.entries(ferien)) {
 }
 
 // ---------- Mailvorlagen ----------
-const ERLAUBT = ["anrede", "vorname", "nachname", "erziehungsberechtigter", "standort", "adresse", "kurs", "gruppe", "trainingszeit", "termin1", "termin2", "buchungsdetails"];
-const pruefeText = (wo, text) => {
+// Platzhalter je Vorlage (verständliche Liste auch in .pages.yml und README)
+const P_BASIS = ["vorname_erziehungsberechtigter", "vorname_teilnehmer", "standort", "trainingsgruppe", "altersgruppe", "trainingstag", "trainingszeit", "trainingsstaette", "strasse", "postleitzahl", "ort"];
+const P_TERMINE = ["datum1", "datum2", "wochentag1", "wochentag2"];
+const VORLAGEN = {
+  probetraining_kind: [...P_BASIS, ...P_TERMINE],
+  probetraining_jugend: [...P_BASIS, ...P_TERMINE],
+  probetraining_erwachsen: [...P_BASIS, ...P_TERMINE],
+  warteliste_kind: P_BASIS,
+  warteliste_erwachsen: P_BASIS,
+  vormerkung: [...P_BASIS, "eroeffnung"],
+};
+const FELDER = ["betreff", "begruessung", "einleitung", "box_titel", "box_titel_gruppe", "hinweise_titel", "hinweise", "abschluss"];
+const PFLICHT = ["betreff", "begruessung", "einleitung"];
+// Schreibstil laut Vorgabe: keine Ausrufezeichen, keine Gedanken-/Bindestriche als Satzzeichen, keine Emojis, keine Telefonnummer
+const stilFehler = text => {
+  const t = String(text || "");
+  const f = [];
+  if (t.includes("!")) f.push("Ausrufezeichen");
+  if (/[–—]|\s-\s|\s-$|^-\s/m.test(t)) f.push("Gedanken- oder Bindestrich als Satzzeichen");
+  if (/\p{Extended_Pictographic}/u.test(t)) f.push("Emoji");
+  if (/(\+49|\b0)\d{2,5}[\s/]*\d{3,}/.test(t)) f.push("Telefonnummer");
+  return f;
+};
+const pruefeText = (wo, text, erlaubt) => {
   for (const m of String(text || "").matchAll(/\{([^{}]*)\}/g)) {
-    if (!ERLAUBT.includes(m[1].trim())) fehler.push(`Mailvorlage ${wo}: unbekannter Platzhalter {${m[1]}}. Erlaubt: ${ERLAUBT.map(p => `{${p}}`).join(" ")}`);
+    if (!erlaubt.includes(m[1].trim())) fehler.push(`Mailvorlage ${wo}: unbekannter Platzhalter {${m[1]}}. Erlaubt: ${erlaubt.map(p => `{${p}}`).join(" ")}`);
   }
+  for (const f of stilFehler(text)) fehler.push(`Mailvorlage ${wo}: enthält ${f}.`);
 };
 if (!String(emails.absendername || "").trim()) fehler.push("Mailvorlagen: Absendername fehlt.");
 if (/[<>"@]/.test(emails.absendername || "")) fehler.push('Mailvorlagen: Der Absendername darf keine Zeichen < > " @ enthalten.');
-for (const art of ["bestaetigung", "warteliste", "interesse"]) {
-  if (!emails[art] || !String(emails[art].betreff || "").trim() || !String(emails[art].text || "").trim()) fehler.push(`Mailvorlage ${art}: Betreff und Text dürfen nicht leer sein.`);
-  pruefeText(art, emails[art] && emails[art].text);
-  pruefeText(`${art} (Betreff)`, emails[art] && emails[art].betreff);
+if (!(Number(emails.jugendlich_ab) >= 6 && Number(emails.jugendlich_ab) <= 17)) fehler.push("Mailvorlagen: „Jugendlich ab“ muss eine Zahl zwischen 6 und 17 sein.");
+if (!String(emails.grussformel || "").trim()) fehler.push("Mailvorlagen: Grußformel fehlt.");
+pruefeText("Grußformel", emails.grussformel, []);
+for (const [k, v] of Object.entries(emails.beschriftungen || {})) pruefeText(`Beschriftung ${k}`, v, []);
+for (const [art, erlaubt] of Object.entries(VORLAGEN)) {
+  const v = emails[art];
+  if (!v) { fehler.push(`Mailvorlage ${art} fehlt.`); continue; }
+  for (const f of PFLICHT) if (!String(v[f] || "").trim()) fehler.push(`Mailvorlage ${art}: ${f} darf nicht leer sein.`);
+  for (const f of FELDER) pruefeText(`${art} (${f})`, v[f], erlaubt);
 }
-for (const [i, a] of (emails.abweichungen || []).entries()) {
-  const wo = `Abweichung ${i + 1}`;
-  if (!standortIds.has(a.standort)) fehler.push(`${wo}: Standort „${a.standort}“ gibt es nicht.`);
-  else if (a.gruppe && gruppenIds.get(a.gruppe) !== a.standort) fehler.push(`${wo}: Gruppe „${a.gruppe}“ gehört nicht zu ${a.standort}.`);
-  pruefeText(wo, a.text);
-  pruefeText(`${wo} (Betreff)`, a.betreff);
+const intern = emails.intern || {};
+for (const [f, erlaubt] of [["betreff_probetraining", [...P_BASIS, ...P_TERMINE]], ["betreff_warteliste", P_BASIS], ["betreff_vormerkung", P_BASIS]]) {
+  if (!String(intern[f] || "").trim()) fehler.push(`Interne Benachrichtigung: ${f} darf nicht leer sein.`);
+  for (const m of String(intern[f] || "").matchAll(/\{([^{}]*)\}/g)) if (!erlaubt.includes(m[1].trim())) fehler.push(`Interne Benachrichtigung ${f}: unbekannter Platzhalter {${m[1]}}.`);
+}
+for (const [i, z] of (emails.standort_zusatz || []).entries()) {
+  const wo = `Standort-Zusatz ${i + 1}`;
+  if (!standortIds.has(z.standort)) fehler.push(`${wo}: Standort „${z.standort}“ gibt es nicht.`);
+  if (!["probetraining", "warteliste", "vormerkung", "alle"].includes(z.mailart || "alle")) fehler.push(`${wo}: Mailart ungültig.`);
+  pruefeText(wo, z.text, P_BASIS);
 }
 
 // ---------- Downloads ----------

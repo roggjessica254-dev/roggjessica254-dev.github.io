@@ -109,6 +109,10 @@ export default {
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(d.email)) {
       return antwort({ ok: false, error: "Bitte gib eine gültige E-Mail-Adresse ein." }, 400);
     }
+    d.alterZahl = alterAus(d.alter);
+    if (d.alterZahl === null) {
+      return antwort({ ok: false, error: "Bitte gib das Alter als Zahl an, zum Beispiel 7." }, 400);
+    }
     if (!ERREICHBARKEIT.includes(d.erreichbarkeit)) {
       return antwort({ ok: false, error: "Bitte wähle, wann du erreichbar bist." }, 400);
     }
@@ -139,7 +143,9 @@ export default {
     d.standort = standort.name;
     d.kurs = kurs.name;
     d.adresse = standort.adresse || "";
-    d.trainingszeit = [standort.trainingstag, kurs.zeit].filter(Boolean).join(", ");
+    d.trainingstag = standort.trainingstag || "";
+    d.zeitMail = zeitMail(kurs);
+    d.trainingszeit = [d.trainingstag, d.zeitMail].filter(Boolean).join(", ");
 
     if (art === "bestaetigung") {
       const heute = heuteBerlin();
@@ -150,57 +156,78 @@ export default {
           409
         );
       }
+      // Immer die tatsächlich gültigen Termine (bei Ersatztermin das Ersatzdatum)
+      d.datum1Iso = paar.erstes;
+      d.datum2Iso = paar.zweites;
       d.termin1 = formatDe(paar.erstes);
-      d.termin2 = formatDe(paar.zweites) + (paar.ersatz ? " (Ersatztermin)" : "");
+      d.termin2 = formatDe(paar.zweites);
       d.hinweis = paar.hinweis || "";
     }
 
-    // Vorlage und PDF bestimmen (Kurs-Abweichung > Standort-Abweichung > Standard)
+    // Textvariante bestimmen (Anmeldesituation + Alter, nicht nur die Gruppenbezeichnung)
     const emails = config.emails || {};
-    const vorlage = waehleVorlage(emails, art, standort.id, kurs.id);
-    const absender = `${String(emails.absendername || "Jessi's Taekwondoschule").replace(/[<>"@\r\n]/g, "")} <${env.MAIL_FROM_ADDRESS}>`;
-    if (!vorlage.betreff || !vorlage.text) {
-      console.log("Mailvorlage unvollständig", art);
-      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 500);
-    }
+    const absender = `"${String(emails.absendername || "Jessi’s Taekwondoschule").replace(/[<>"@\r\n]/g, "")}" <${env.MAIL_FROM_ADDRESS}>`;
+    const variante = bestimmeVariante(art, d, kurs, emails);
+    d.variante = variante.schluessel;
+    d.varianteText = VARIANTEN_NAME[variante.schluessel];
 
-    // PDF-Anhang: ausschließlich die Datei der gewählten Trainingsgruppe – nie eine Ersatzdatei.
-    // Probetraining: Pflicht. Warteliste: wird mitgeschickt, wenn vorhanden. Interessenten: kein Anhang.
+    // PDF-Anhang: nur bei Probetrainingsbuchungen, ausschließlich die Datei der gewählten Trainingsgruppe – nie eine Ersatzdatei.
     let pdfUrl = "";
-    if (art !== "interesse" && kurs.pdf) pdfUrl = new URL(kurs.pdf, site + "/").toString();
-    if (art === "bestaetigung" && !pdfUrl) {
-      await warnung(env, "pdf", absender, `Für die Gruppe „${kurs.name}“ (${kurs.id}) ist kein PDF hinterlegt – Buchung abgelehnt`, d, warteliste);
-      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
-    }
-    if (pdfUrl) {
-      const pdfCheck = await pruefePdf(pdfUrl);
+    if (art === "bestaetigung") {
+      if (!kurs.pdf) {
+        await warnung(env, "pdf", absender, `Für die Gruppe „${kurs.name}“ (${kurs.id}) ist kein PDF hinterlegt – Buchung abgelehnt`, d, warteliste);
+        return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
+      }
+      pdfUrl = new URL(kurs.pdf, site + "/").toString();
+      const pdfCheck = await pruefeDatei(pdfUrl, "pdf");
       if (!pdfCheck.ok) {
         await warnung(env, "pdf", absender, `PDF-Anhang der Gruppe „${kurs.name}“ nicht verfügbar (${pdfCheck.grund})`, d, warteliste, pdfUrl);
         return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 502);
       }
+      d.pdfName = dateiname(kurs.pdf);
     }
+    // Logo direkt in die Mail eingebettet (CID) – fehlt es, erscheint die Mail ohne Logo
+    const logoUrl = `${site}/files/mail/logo-mail.png`;
+    const logoDa = (await pruefeDatei(logoUrl, "image")).ok;
+
+    let mail;
+    try {
+      mail = baueKundenmail(emails, variante.schluessel, platzhalter(d, standort, kurs, variante), { d, standort, kurs, logo: logoDa });
+    } catch (e) {
+      console.log("Mailvorlage fehlerhaft", String(e));
+      await warnung(env, "vorlage", absender, `Mailvorlage „${d.varianteText}“ fehlerhaft (${String(e.message || e)}) – keine Bestätigung verschickt`, d, warteliste);
+      return antwort({ ok: false, fallback: true, error: FEHLER_ALLGEMEIN }, 500);
+    }
+    d.betreffBestaetigung = mail.subject;
 
     d.eingegangen = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }).format(new Date());
-    const werte = platzhalterWerte(d, warteliste);
     const tags = typ => [{ name: "typ", value: typ }, { name: "anfrage", value: d.buchungsId }];
+    const anhaenge = [
+      ...(logoDa ? [{ path: logoUrl, filename: "logo.png", content_id: "logo" }] : []),
+      ...(pdfUrl ? [{ path: pdfUrl, filename: d.pdfName }] : []),
+    ];
     // Vollständiger Versandauftrag – wird bei Problemen unverändert zwischengespeichert und später erneut gesendet
     const auftrag = {
       d, warteliste, absender, versuche: 0, erstellt: Date.now(),
       intern: {
         key: `intern-${d.buchungsId}`, erledigt: false,
         payload: {
+          // Antwort auf die interne Mail geht direkt an die anfragende Person
           from: absender, to: [env.MAIL_TO], reply_to: d.email, tags: tags("intern"),
-          subject: `${art === "interesse" ? `Neue Interessentenanmeldung ${d.standort}` : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}: ${d.vorname} ${d.nachname}`,
+          subject: betreffIntern(emails, art, platzhalter(d, standort, kurs, variante, true)),
           html: mailSchule(d, warteliste),
+          text: textSchule(d),
         },
       },
       bestaetigung: {
         key: `bestaetigung-${d.buchungsId}`, erledigt: false,
         payload: {
+          // Antworten der Interessenten landen im Probetraining-Postfach (keine No-Reply-Adresse)
           from: absender, to: [d.email], reply_to: env.REPLY_TO || env.MAIL_TO, tags: tags("bestaetigung"),
-          subject: fuelle(vorlage.betreff, werte, false),
-          html: rahmen(textZuHtml(vorlage.text, werte)),
-          ...(pdfUrl ? { attachments: [{ path: pdfUrl, filename: dateiname(kurs.pdf) }] } : {}),
+          subject: mail.subject,
+          html: mail.html,
+          text: mail.text,
+          ...(anhaenge.length ? { attachments: anhaenge } : {}),
         },
       },
     };
@@ -376,24 +403,12 @@ function formatDe(iso) {
   return `${WOCHENTAGE[dt.getUTCDay()]}, ${m[3]}.${m[2]}.${m[1]}`;
 }
 
-// Text-Vorlage: Gruppen-Abweichung > Standort-Abweichung > Standard (PDF kommt immer von der Gruppe)
-function waehleVorlage(emails, art, standortId, gruppeId) {
-  const basis = emails[art] || {};
-  const passend = (emails.abweichungen || []).filter(
-    a => a && a.standort === standortId && (!a.mailart || a.mailart === "alle" || a.mailart === art)
-  );
-  const nurStandort = passend.find(a => !a.gruppe);
-  const mitGruppe = passend.find(a => a.gruppe && a.gruppe === gruppeId);
-  const nimm = feld => (mitGruppe && mitGruppe[feld]) || (nurStandort && nurStandort[feld]) || "";
-  return { betreff: nimm("betreff") || basis.betreff || "", text: nimm("text") || basis.text || "" };
-}
-
-async function pruefePdf(url) {
+async function pruefeDatei(url, art) {
   try {
     const r = await fetch(url, { method: "HEAD", cf: { cacheTtl: 60 } });
     if (!r.ok) return { ok: false, grund: `HTTP ${r.status}` };
     const typ = r.headers.get("content-type") || "";
-    if (!typ.includes("pdf")) return { ok: false, grund: `kein PDF (${typ || "unbekannt"})` };
+    if (!typ.includes(art)) return { ok: false, grund: `falscher Dateityp (${typ || "unbekannt"})` };
     const groesse = Number(r.headers.get("content-length") || 0);
     if (groesse > PDF_MAX_BYTES) return { ok: false, grund: `zu groß (${Math.round(groesse / 1048576)} MB)` };
     return { ok: true };
@@ -453,140 +468,291 @@ function dateiname(p) {
 const esc = s =>
   String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// ---------- Platzhalter & Text ----------
 
-function platzhalterWerte(d, warteliste) {
-  const anredeName = d.erziehungsberechtigter || d.vorname;
-  const zeilen = warteliste
-    ? [
-        ["Standort", d.standort],
-        ["Trainingsadresse", d.adresse],
-        ["Trainingsgruppe", d.kurs],
-        ["Trainingszeit", d.trainingszeit],
-        ["Interesse an alternativer Trainingszeit", d.alternativ],
-      ]
-    : [
-        ["Standort", d.standort],
-        ["Trainingsadresse", d.adresse],
-        ["Trainingsgruppe", d.kurs],
-        ["Trainingszeit", d.trainingszeit],
-        ["1. Probetraining", d.termin1 + (d.hinweis ? ` (${d.hinweis})` : "")],
-        ["2. Probetraining", d.termin2],
-      ];
+// ---------- Textvarianten ----------
+// A probetraining_kind · B probetraining_jugend · C probetraining_erwachsen · D warteliste_kind / warteliste_erwachsen · E vormerkung
+
+const VARIANTEN_NAME = {
+  probetraining_kind: "Probetraining Kinder (Variante A)",
+  probetraining_jugend: "Probetraining Jugendliche (Variante B)",
+  probetraining_erwachsen: "Probetraining Erwachsene (Variante C)",
+  warteliste_kind: "Warteliste Kinder und Jugendliche",
+  warteliste_erwachsen: "Warteliste Erwachsene",
+  vormerkung: "Vormerkung",
+};
+
+const ANREDE_ZUSATZ = /^(frau|herr|fr\.?|hr\.?|dr\.?|prof\.?|familie|fam\.?)$/i;
+
+/** Vorname aus „Martha Mustermann“ → „Martha“. Unklar (z. B. nur „Frau Müller“) → "" (Anrede dann „Hallo,“). */
+function vornameAus(text) {
+  const teile = String(text || "").replace(/[,;]/g, " ").split(/\s+/).filter(Boolean);
+  let titel = false;
+  while (teile.length && ANREDE_ZUSATZ.test(teile[0])) { teile.shift(); titel = true; }
+  if (!teile.length) return "";
+  if (titel && teile.length < 2) return ""; // „Frau Müller“: Nachname, kein Vorname
+  return /^\p{L}[\p{L}'’.-]*$/u.test(teile[0]) ? teile[0] : "";
+}
+
+/** „7“, „7 Jahre“, „ca. 35“ → Zahl; sonst null */
+function alterAus(text) {
+  const m = /(\d{1,3})/.exec(String(text || ""));
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 3 && n <= 99 ? n : null;
+}
+
+/**
+ * Anmeldesituation:
+ * - ab 18 Jahren → Erwachsene (auch wenn eine erziehungsberechtigte Person eingetragen ist)
+ * - unter 18 mit erziehungsberechtigter Person → Elterntext (Kind bzw. Jugendliche nach Alter, Grenze in Pages CMS)
+ * - unter 18 ohne erziehungsberechtigte Person → Text in direkter Ansprache (wie Erwachsene), damit nie ein falscher Name erscheint
+ */
+function bestimmeVariante(art, d, kurs, emails) {
+  const erwachsen = d.alterZahl >= 18;
+  const eltern = !erwachsen && !!String(d.erziehungsberechtigter || "").trim();
+  const jugendAb = Number(emails.jugendlich_ab) || 14;
+  if (art === "interesse") return { schluessel: "vormerkung", eltern };
+  if (art === "warteliste") return { schluessel: eltern ? "warteliste_kind" : "warteliste_erwachsen", eltern };
+  if (!eltern) return { schluessel: "probetraining_erwachsen", eltern };
+  return { schluessel: d.alterZahl >= jugendAb ? "probetraining_jugend" : "probetraining_kind", eltern };
+}
+
+// ---------- Platzhalter ----------
+
+function zeitMail(g) {
+  return g.beginn && g.ende ? `${g.beginn} bis ${g.ende} Uhr` : String(g.zeit || "").replace(/\s*[–-]\s*/g, " bis ");
+}
+function altersgruppe(g) {
+  if (!(Number(g.alter_von) > 0)) return "";
+  return g.alter_bis === null || g.alter_bis === undefined || g.alter_bis === "" ? `ab ${g.alter_von} Jahren` : `${g.alter_von} bis ${g.alter_bis} Jahre`;
+}
+/** Gruppenname für Interessenten ohne doppelte Altersangabe: „Kinder 6 bis 9 Jahre“ → „Kinder“ (eigene Bezeichnung in Pages CMS möglich) */
+function mailBezeichnung(g) {
+  if (String(g.mail_bezeichnung || "").trim()) return g.mail_bezeichnung.trim();
+  return String(g.name || "").replace(/\s+(\d+\s+bis\s+\d+\s+Jahre[n]?|ab\s+\d+\s+Jahre[n]?)\s*$/i, "").trim() || g.name;
+}
+function wochentag(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? WOCHENTAGE[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] : "";
+}
+function datumDe(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
+/** Alle Platzhalter aus den geprüften Buchungsdaten und den zentralen Standortdaten. intern=true: voller Gruppenname */
+function platzhalter(d, standort, kurs, variante, intern = false) {
   return {
-    anrede: `Hallo ${anredeName}`,
-    vorname: d.vorname,
-    nachname: d.nachname,
-    erziehungsberechtigter: d.erziehungsberechtigter,
-    standort: d.standort,
-    adresse: d.adresse,
-    kurs: d.kurs,
-    gruppe: d.kurs,
-    trainingszeit: d.trainingszeit,
-    termin1: d.termin1 || "",
-    termin2: d.termin2 || "",
-    buchungsdetails: { html: box(warteliste ? "Deine Angaben:" : "Deine Buchung:", zeilen) },
+    vorname_erziehungsberechtigter: variante.eltern ? vornameAus(d.erziehungsberechtigter) : "",
+    vorname_teilnehmer: d.vorname,
+    standort: standort.name,
+    trainingsgruppe: intern ? kurs.name : mailBezeichnung(kurs),
+    altersgruppe: altersgruppe(kurs),
+    trainingstag: standort.trainingstag || "",
+    trainingszeit: zeitMail(kurs),
+    trainingsstaette: standort.trainingsort || "",
+    strasse: standort.strasse || "",
+    postleitzahl: standort.plz || "",
+    ort: standort.ort || "",
+    datum1: datumDe(d.datum1Iso),
+    datum2: datumDe(d.datum2Iso),
+    wochentag1: wochentag(d.datum1Iso),
+    wochentag2: wochentag(d.datum2Iso),
+    eroeffnung: standort.eroeffnung || "",
   };
 }
 
-/** Ersetzt {platzhalter}. Im Betreff (html=false) nur Text. */
-function fuelle(text, werte, html = true) {
-  return String(text).replace(/\{([a-z]+)\}/g, (m, k) => {
-    if (!(k in werte)) return m;
-    const v = werte[k];
-    if (v && typeof v === "object") return html ? v.html : "";
-    return html ? esc(v) : String(v ?? "");
+/**
+ * Setzt Platzhalter ein. Darf nie leere Platzhalter, „undefined“ oder „null“ hinterlassen:
+ * - unbekannter Platzhalter → Fehler (keine Mail)
+ * - leerer Wert: nur der Vorname der erziehungsberechtigten Person darf leer sein („Hallo,“), alles andere → Fehler
+ */
+function ersetze(text, werte) {
+  return String(text || "").replace(/(\s?)\{([a-z0-9_]+)\}/g, (_, leer, k) => {
+    if (!(k in werte)) throw new Error(`unbekannter Platzhalter {${k}}`);
+    const v = String(werte[k] ?? "").trim();
+    if (!v) {
+      if (k === "vorname_erziehungsberechtigter") return "";
+      throw new Error(`Platzhalter {${k}} ist leer`);
+    }
+    return leer + v;
   });
 }
 
-/** Einfaches Textformat aus Pages CMS → HTML: Leerzeile = Absatz, "- " = Liste, **fett** */
-function textZuHtml(text, werte) {
-  const bloecke = String(text).replace(/\r/g, "").split(/\n\s*\n/);
-  return bloecke
-    .map(b => {
-      const t = b.trim();
-      if (!t) return "";
-      if (/^\{buchungsdetails\}$/.test(t)) return werte.buchungsdetails.html;
-      const zeilen = t.split("\n");
-      // Vorlagentext maskieren, dann Platzhalter (selbst maskiert) einsetzen, dann **fett**
-      const zeileHtml = z => fuelle(esc(z), werte, true).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-      if (zeilen.every(z => /^\s*-\s+/.test(z))) {
-        return `<ul style="margin:0 0 14px 0;padding-left:20px;">${zeilen
-          .map(z => `<li>${zeileHtml(z.replace(/^\s*-\s+/, ""))}</li>`)
-          .join("")}</ul>`;
-      }
-      // Absatz mit möglicher Überschrift (erste Zeile fett) gefolgt von Liste
-      const listenStart = zeilen.findIndex(z => /^\s*-\s+/.test(z));
-      if (listenStart > 0 && zeilen.slice(listenStart).every(z => /^\s*-\s+/.test(z))) {
-        return `<p style="margin:0 0 6px 0;">${zeilen.slice(0, listenStart).map(zeileHtml).join("<br>")}</p><ul style="margin:0 0 14px 0;padding-left:20px;">${zeilen
-          .slice(listenStart)
-          .map(z => `<li>${zeileHtml(z.replace(/^\s*-\s+/, ""))}</li>`)
-          .join("")}</ul>`;
-      }
-      return `<p style="margin:0 0 14px 0;">${zeilen.map(zeileHtml).join("<br>")}</p>`;
-    })
-    .join("\n");
+// ---------- Kundenmail: HTML + reine Textversion ----------
+
+const TUERKIS = "#00C5D9"; // wie auf der Website
+const TUERKIS_DUNKEL = "#007F8C"; // gleiche Farbfamilie, als Schrift auf Weiß gut lesbar
+const TUERKIS_HELL = "#E8F9FB";
+const TEXT = "#1F2933";
+const GRAU = "#52606D";
+const SCHRIFT = "Arial,Helvetica,sans-serif"; // Systemschrift, keine extern geladene Schriftart
+
+function absaetze(text) {
+  return String(text || "").replace(/\r/g, "").split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+}
+const pHtml = t => `<p style="margin:0 0 16px 0;font-family:${SCHRIFT};font-size:16px;line-height:1.6;color:${TEXT};">${esc(t).replace(/\n/g, "<br>")}</p>`;
+const h2Html = t => `<h2 style="margin:28px 0 10px 0;font-family:${SCHRIFT};font-size:18px;line-height:1.3;font-weight:bold;color:${TEXT};">${esc(t)}</h2>`;
+
+function zelle(titel, zeilen, breite) {
+  return `<td class="spalte" valign="top" width="${breite}" style="width:${breite};padding:0 12px 0 0;font-family:${SCHRIFT};font-size:15px;line-height:1.5;color:${TEXT};">
+<div style="font-weight:bold;color:${TUERKIS_DUNKEL};margin:0 0 4px 0;">${esc(titel)}</div>${zeilen.filter(Boolean).map(z => `<div>${esc(z)}</div>`).join("")}</td>`;
+}
+function infobox(titel, kopfZeilen, spalten) {
+  const breite = `${Math.floor(100 / spalten.length)}%`;
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:8px 0 8px 0;background:${TUERKIS_HELL};border:1px solid #B8EDF3;border-radius:12px;">
+<tr><td class="boxinnen" style="padding:20px 22px;">
+${titel ? `<div style="font-family:${SCHRIFT};font-size:18px;font-weight:bold;color:${TEXT};margin:0 0 10px 0;">${esc(titel)}</div>` : ""}
+${kopfZeilen.length ? `<div style="font-family:${SCHRIFT};font-size:15px;line-height:1.5;color:${TEXT};margin:0 0 14px 0;">${kopfZeilen.map((z, i) => `<div${i === 0 ? ' style="font-weight:bold;"' : ""}>${esc(z)}</div>`).join("")}</div>` : ""}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${spalten.map(s => zelle(s.titel, s.zeilen, breite)).join("")}</tr></table>
+</td></tr></table>`;
 }
 
-// ---------- E-Mail-Layout ----------
+/** Baut Betreff, HTML und Textversion. Wirft bei fehlerhafter Vorlage (dann wird nichts verschickt). */
+function baueKundenmail(emails, schluessel, werte, { d, standort, kurs, logo }) {
+  const v = emails[schluessel];
+  if (!v || !v.betreff || !v.begruessung || !v.einleitung) throw new Error(`Vorlage ${schluessel} unvollständig`);
+  const b = { termin1: "1. Probetraining", termin2: "2. Probetraining", trainingsort: "Trainingsort", standort: "Standort", trainingsgruppe: "Trainingsgruppe", trainingszeit: "Trainingszeit", ...(emails.beschriftungen || {}) };
+  const f = t => ersetze(t, werte);
+  const subject = f(v.betreff).replace(/\s+/g, " ").trim();
+  const begruessung = f(v.begruessung).replace(/\s+,/, ",");
+  const einleitung = absaetze(f(v.einleitung));
+  const mailart = schluessel.startsWith("probetraining") ? "probetraining" : schluessel.startsWith("warteliste") ? "warteliste" : "vormerkung";
+  const zusatz = (emails.standort_zusatz || [])
+    .filter(z => z && z.standort === standort.id && (!z.mailart || z.mailart === "alle" || z.mailart === mailart) && String(z.text || "").trim())
+    .flatMap(z => absaetze(f(z.text)));
+  const hinweise = [...absaetze(f(v.hinweise)), ...zusatz];
+  const abschluss = absaetze(f(v.abschluss));
+  const gruss = String(emails.grussformel || "Sportliche Grüße,\nJessi").trim();
+  const ortZeilen = [werte.trainingsstaette, werte.strasse, `${werte.postleitzahl} ${werte.ort}`.trim()];
 
-const NAVY = "#0D1B2A";
-const CYAN = "#00C5D9";
+  // Infobox je Mailart (Aufbau fest, Überschriften aus Pages CMS)
+  let box, boxText;
+  if (mailart === "probetraining") {
+    const t1 = [`${werte.wochentag1}, ${werte.datum1}`, werte.trainingszeit, d.hinweis];
+    const t2 = [`${werte.wochentag2}, ${werte.datum2}`, werte.trainingszeit];
+    box = infobox(f(v.box_titel), [werte.trainingsgruppe, werte.altersgruppe], [
+      { titel: b.termin1, zeilen: t1 }, { titel: b.termin2, zeilen: t2 }, { titel: b.trainingsort, zeilen: ortZeilen },
+    ]);
+    boxText = [f(v.box_titel), "", werte.trainingsgruppe, werte.altersgruppe, "", b.termin1, ...t1.filter(Boolean), "", b.termin2, ...t2, "", b.trainingsort, ...ortZeilen];
+  } else if (mailart === "warteliste") {
+    const sp = [
+      { titel: b.standort, zeilen: [werte.standort] },
+      { titel: b.trainingsgruppe, zeilen: [werte.trainingsgruppe, werte.altersgruppe] },
+      { titel: b.trainingszeit, zeilen: [`${werte.trainingstag}, ${werte.trainingszeit}`] },
+    ];
+    box = infobox(f(v.box_titel || ""), [], sp);
+    boxText = [f(v.box_titel || ""), ...sp.flatMap(s => ["", s.titel, ...s.zeilen])];
+  } else {
+    const sp = [
+      { titel: f(v.box_titel || b.trainingsort), zeilen: ortZeilen },
+      { titel: f(v.box_titel_gruppe || b.trainingsgruppe), zeilen: [werte.trainingsgruppe, werte.altersgruppe, `${werte.trainingstag}, ${werte.trainingszeit}`] },
+    ];
+    box = infobox("", [], sp);
+    boxText = sp.flatMap(s => ["", s.titel, ...s.zeilen]);
+  }
 
-function rahmen(inhalt) {
-  return `<!doctype html><html lang="de"><body style="margin:0;padding:0;background:#f1f7f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f7f6;padding:24px 0;"><tr><td align="center">
-<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:10px;overflow:hidden;">
-<tr><td style="background:${NAVY};padding:24px;text-align:center;">
-<div style="color:#ffffff;font-size:22px;font-weight:bold;">Jessi's Taekwondoschule</div>
-<div style="color:${CYAN};font-size:14px;margin-top:4px;">Heimenkirch &amp; Kißlegg</div>
+  const html = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<title>${esc(subject)}</title>
+<style>
+@media only screen and (max-width:620px){
+  .aussen{padding:16px 12px !important}
+  .inhalt{padding:24px 18px !important}
+  .boxinnen{padding:18px 16px !important}
+  .spalte{display:block !important;width:100% !important;padding:0 0 16px 0 !important}
+}
+</style></head>
+<body style="margin:0;padding:0;background:#FFFFFF;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(einleitung[0] || "")}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FFFFFF;"><tr><td class="aussen" align="center" style="padding:28px 16px;">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#FFFFFF;">
+<tr><td align="center" style="padding:8px 0 20px 0;border-bottom:3px solid ${TUERKIS};">
+${logo ? `<img src="cid:logo" width="88" height="89" alt="Logo Jessi’s Taekwondoschule" style="display:block;margin:0 auto 12px auto;width:88px;height:auto;border:0;">` : ""}
+<h1 style="margin:0;font-family:${SCHRIFT};font-size:24px;line-height:1.3;font-weight:bold;color:${TEXT};">Jessi’s Taekwondoschule</h1>
+<div style="margin:6px 0 0 0;font-family:${SCHRIFT};font-size:16px;line-height:1.4;color:${TUERKIS_DUNKEL};font-weight:bold;">${esc(standort.name)}</div>
 </td></tr>
-<tr><td style="padding:28px;font-size:15px;line-height:1.6;">${inhalt}</td></tr></table>
-<p style="font-size:12px;color:#6b7280;margin:16px;">Dies ist eine automatische Nachricht. Bei Fragen antworte einfach auf diese E-Mail.</p>
+<tr><td class="inhalt" style="padding:28px 8px 8px 8px;">
+${pHtml(begruessung)}
+${einleitung.map(pHtml).join("\n")}
+${box}
+${v.hinweise_titel ? h2Html(f(v.hinweise_titel)) : '<div style="height:16px;line-height:16px;">&nbsp;</div>'}
+${hinweise.map(pHtml).join("\n")}
+${abschluss.map(pHtml).join("\n")}
+<p style="margin:24px 0 0 0;font-family:${SCHRIFT};font-size:16px;line-height:1.6;color:${TEXT};">${esc(gruss).replace(/\n/g, "<br>")}</p>
+</td></tr></table>
 </td></tr></table></body></html>`;
+
+  const text = [
+    "Jessi’s Taekwondoschule", standort.name, "",
+    begruessung, "", ...einleitung.flatMap(t => [t, ""]),
+    ...boxText.filter((z, i, a) => z !== "" || (i > 0 && a[i - 1] !== "")), "",
+    ...(v.hinweise_titel ? [f(v.hinweise_titel), ""] : []),
+    ...hinweise.flatMap(t => [t, ""]),
+    ...abschluss.flatMap(t => [t, ""]),
+    gruss,
+  ].join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+
+  // Letzte Sicherung: nie Platzhalterreste, „undefined“ oder „null“ verschicken
+  for (const teil of [subject, text]) {
+    if (/\{[a-z0-9_]+\}|\bundefined\b|\bnull\b|NaN/.test(teil)) throw new Error("Platzhalterrest in der Mail");
+  }
+  return { subject, html, text };
 }
 
-function box(titel, zeilen) {
-  const rows = zeilen
-    .filter(([, v]) => v)
-    .map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`)
-    .join("");
-  return `<div style="background:#eef9fa;border-left:4px solid ${CYAN};border-radius:6px;padding:14px 18px;margin:4px 0 18px 0;">
-<div style="font-weight:bold;margin-bottom:6px;">${esc(titel)}</div>${rows}</div>`;
+// ---------- Interne Benachrichtigung ----------
+
+const ART_NAME = { bestaetigung: "Probetraining (Buchung)", warteliste: "Warteliste", interesse: "Vormerkung (Interessentenanmeldung)" };
+
+function betreffIntern(emails, art, werte) {
+  const i = emails.intern || {};
+  const vorlage = art === "bestaetigung" ? i.betreff_probetraining || "Probetraining | {standort} | {trainingsgruppe} | {datum1} | {vorname_teilnehmer}"
+    : art === "warteliste" ? i.betreff_warteliste || "Warteliste | {standort} | {trainingsgruppe} | {vorname_teilnehmer}"
+    : i.betreff_vormerkung || "Vormerkung | {standort} | {trainingsgruppe} | {vorname_teilnehmer}";
+  try {
+    return ersetze(vorlage, werte).replace(/\s+/g, " ").trim();
+  } catch {
+    return `${ART_NAME[art]} | ${werte.standort} | ${werte.trainingsgruppe} | ${werte.vorname_teilnehmer}`;
+  }
 }
 
-function mailSchule(d, warteliste) {
-  const zeile = (k, v) =>
-    `<tr><td style="padding:6px 16px 6px 0;color:#6b7280;vertical-align:top;white-space:nowrap;">${esc(k)}:</td><td style="padding:6px 0;">${v}</td></tr>`;
-  const rows = [
-    zeile("Name", `<strong>${esc(d.vorname)} ${esc(d.nachname)}</strong>`),
-    zeile("Alter", esc(d.alter)),
-    d.erziehungsberechtigter && zeile("Erziehungsberechtigte/r", esc(d.erziehungsberechtigter)),
-    zeile("Telefon", `<a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ""))}">${esc(d.telefon)}</a>`),
-    zeile("E-Mail", `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`),
-    zeile("Erreichbarkeit", esc(d.erreichbarkeit)),
-    zeile("Standort", esc(d.standort)),
-    zeile("Trainingsgruppe", `${esc(d.kurs)} <span style="color:#6b7280;font-size:12px;">(${esc(d.gruppeId)})</span>`),
-    zeile("Trainingszeit", esc(d.trainingszeit)),
-    d.art === "interesse"
-      ? zeile("Status", `<strong style="color:#0b7f8a;">INTERESSENT – Standort noch nicht eröffnet</strong>`)
-      : warteliste
-      ? zeile("Status", `<strong style="color:#c2410c;">WARTELISTE – Kurs voll</strong>`)
-      : zeile("1. Probetraining", esc(d.termin1 + (d.hinweis ? ` (${d.hinweis})` : ""))),
-    !warteliste && zeile("2. Probetraining", esc(d.termin2)),
-    warteliste && d.alternativ && zeile("Alternative Trainingszeit", esc(d.alternativ)),
-    d.nachricht && zeile("Nachricht", esc(d.nachricht).replace(/\n/g, "<br>")),
-    d.eingegangen && zeile("Eingegangen", esc(d.eingegangen)),
-    zeile("Anfrage-ID", `<span style="color:#6b7280;font-size:12px;">${esc(d.buchungsId)}</span>`),
-  ]
-    .filter(Boolean)
+function internZeilen(d) {
+  const bestaetigung = d.art === "bestaetigung";
+  return [
+    ["Art der Anmeldung", ART_NAME[d.art]],
+    ["Eingegangen", d.eingegangen],
+    ["Teilnehmer/in", `${d.vorname} ${d.nachname}`],
+    ["Alter", d.alter],
+    ["Erziehungsberechtigte/r", d.erziehungsberechtigter],
+    ["E-Mail", d.email],
+    ["Telefon", d.telefon],
+    ["Erreichbar", d.erreichbarkeit],
+    ["Standort", d.standort],
+    ["Trainingsgruppe", `${d.kurs} (${d.gruppeId})`],
+    ["Trainingstag", d.trainingstag],
+    ["Trainingszeit", d.zeitMail],
+    bestaetigung && ["1. Probetraining", d.termin1 + (d.hinweis ? ` (${d.hinweis})` : "")],
+    bestaetigung && ["2. Probetraining", d.termin2],
+    d.art === "warteliste" && d.alternativ && ["Alternative Trainingszeit", d.alternativ],
+    ["Nachricht", d.nachricht],
+    ["Textvariante", d.varianteText],
+    ["Automatische Bestätigung", `wird direkt nach dieser Nachricht an ${d.email} verschickt (Betreff „${d.betreffBestaetigung || ""}“). Nur wenn das scheitert, kommt eine gesonderte Warnmail.`],
+    ["PDF-Anhang", d.pdfName || "kein PDF (nur bei Probetrainingsbuchungen)"],
+    ["Anfrage-ID", d.buchungsId],
+  ].filter(z => z && z[1]);
+}
+
+function textSchule(d) {
+  return internZeilen(d).map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\nMit „Antworten“ schreibst du direkt an ${d.email}.\n`;
+}
+
+function mailSchule(d) {
+  const rows = internZeilen(d)
+    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:${GRAU};vertical-align:top;white-space:nowrap;font-family:${SCHRIFT};font-size:14px;">${esc(k)}</td><td style="padding:6px 0;font-family:${SCHRIFT};font-size:15px;color:${TEXT};">${k === "Teilnehmer/in" ? `<strong>${esc(v)}</strong>` : esc(v).replace(/\n/g, "<br>")}</td></tr>`)
     .join("");
-  const farbe = warteliste ? "#c2410c" : CYAN;
-  return `<!doctype html><html lang="de"><body style="margin:0;padding:24px;background:#f1f7f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
-<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden;margin:0 auto;">
-<tr><td style="background:${NAVY};padding:20px 24px;border-bottom:4px solid ${farbe};">
-<div style="color:#fff;font-size:20px;font-weight:bold;">${d.art === "interesse" ? "Neue Interessentenanmeldung" : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}</div>
-<div style="color:${CYAN};font-size:13px;margin-top:4px;">Jessi's Taekwondoschule</div></td></tr>
-<tr><td style="padding:20px 24px;font-size:15px;"><table role="presentation" cellspacing="0" cellpadding="0">${rows}</table>
-<p style="font-size:13px;color:#6b7280;margin-top:20px;">Tipp: Mit „Antworten“ schreibst du direkt an ${esc(d.email)}.</p></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:24px 12px;background:#FFFFFF;">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;margin:0 auto;">
+<tr><td style="padding:0 0 12px 0;border-bottom:3px solid ${TUERKIS};font-family:${SCHRIFT};"><div style="font-size:20px;font-weight:bold;color:${TEXT};">${esc(ART_NAME[d.art])}</div><div style="font-size:14px;color:${TUERKIS_DUNKEL};margin-top:4px;">${esc(d.standort)} · ${esc(d.kurs)}</div></td></tr>
+<tr><td style="padding:16px 0;"><table role="presentation" cellspacing="0" cellpadding="0">${rows}</table>
+<p style="font-family:${SCHRIFT};font-size:13px;color:${GRAU};margin-top:20px;">Mit „Antworten“ schreibst du direkt an ${esc(d.email)}.</p></td></tr></table></body></html>`;
 }
