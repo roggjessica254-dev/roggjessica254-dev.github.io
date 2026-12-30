@@ -1,4 +1,61 @@
 {
+  "guertel": [
+    {
+      "id": "weissgurt",
+      "name": "Weißgurt",
+      "aktiv": true
+    },
+    {
+      "id": "weiss-gelb-gurt",
+      "name": "Weiß-Gelb-Gurt",
+      "aktiv": true
+    },
+    {
+      "id": "gelbgurt",
+      "name": "Gelbgurt",
+      "aktiv": true
+    },
+    {
+      "id": "gelb-gruen-gurt",
+      "name": "Gelb-Grün-Gurt",
+      "aktiv": true
+    },
+    {
+      "id": "gruen-gurt",
+      "name": "Grüngurt",
+      "aktiv": true
+    },
+    {
+      "id": "gruen-blau-gurt",
+      "name": "Grün-Blau-Gurt",
+      "aktiv": false
+    },
+    {
+      "id": "blaugurt",
+      "name": "Blaugurt",
+      "aktiv": false
+    },
+    {
+      "id": "blau-braun-gurt",
+      "name": "Blau-Braun-Gurt",
+      "aktiv": false
+    },
+    {
+      "id": "braungurt",
+      "name": "Braungurt",
+      "aktiv": false
+    },
+    {
+      "id": "braun-schwarz-gurt",
+      "name": "Braun-Schwarz-Gurt",
+      "aktiv": false
+    },
+    {
+      "id": "schwarzgurt",
+      "name": "Schwarzgurt",
+      "aktiv": false
+    }
+  ],
   "videos": [
     {
       "guertel": "weiss-gelb-gurt",

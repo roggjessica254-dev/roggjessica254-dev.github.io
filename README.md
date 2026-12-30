@@ -4,24 +4,46 @@ Statische Website für www.jessistaekwondoschule.de, gehostet über GitHub Pages
 
 ## Inhalte bearbeiten (ohne Programmieren)
 
-1. https://app.pagescms.org öffnen und mit GitHub anmelden.
-2. Dieses Repository auswählen.
-3. Links im Menü:
-   - **Aktuelles (Beiträge):** neuen Beitrag anlegen, Bilder hochladen, YouTube-Links ergänzen. Mit „Entwurf“ bleibt ein Beitrag unsichtbar.
-   - **Probetraining (Termine & Kurse):** Pro Standort nur Einstiegstermine eintragen. Der 2. Termin ist automatisch 7 Tage später und wird mitgebucht. Fällt er aus, beim Einstieg einen Ersatztermin eintragen. Ist ein Kurs voll, den Haken „Kurs ist voll“ setzen, dann sehen Interessenten nur die Warteliste.
-   - **Bestätigungsmails:** Absendername, Betreff, Text und PDF-Anhang, bei Bedarf abweichend je Standort oder Kurs.
-   - **Ferienzeiten:** Bei Tagen ohne Training den Haken „Training fällt aus“ setzen. Darauf beruht die Terminprüfung.
-   - **Downloads:** PDF hochladen, Titel und Beschreibung eintragen.
-   - **Ferienzeiten / Trainingsausfälle**
-   - **Lernvideos (YouTube)**
-4. Speichern. Nach ca. 1–2 Minuten ist die Änderung online (Fortschritt unter „Actions“ auf GitHub).
-   Enthalten Termine oder Mailvorlagen einen Widerspruch, bricht die Veröffentlichung ab. Die bisherige Website bleibt online, und GitHub schickt eine E-Mail. Den Grund zeigt der rote Lauf unter „Actions“ → „build“ → „pnpm build“.
+1. https://app.pagescms.org öffnen, mit GitHub anmelden, dieses Repository wählen.
+2. Bereiche im linken Menü:
+
+| Menüpunkt | Was dort geändert wird |
+|---|---|
+| Startseite | Hinweis „Neuer Standort“ (ein/aus, Text, Button) |
+| Standorte, Trainingsgruppen & Probetermine | Adressen, Trainingstag, Status (aktiv/geplant), Gruppen mit Alter, Zeiten, „voll“, PDF-Anhang je Gruppe, Einstiegstermine und Ersatztermine |
+| Ferienzeiten & Trainingsausfälle | Trainingsfreie Ferien je Standort (werden angezeigt) und weitere Ausfälle (nur für Probetrainings) |
+| Bestätigungsmails | Absendername, Betreff und Text für Buchung, Warteliste und Interessenten, Abweichungen je Standort/Gruppe |
+| Aktuelles | Beiträge mit Entwurf, Archiv, Standort, Bildern, Galerie und YouTube-Links |
+| Downloads / Download-Kategorien | PDFs hochladen, austauschen, Status (sichtbar/ausgeblendet/archiviert), Ablaufdatum, Reihenfolge |
+| Mitgliedsbeiträge, Flex-Abo & Anmeldegebühr | alle Preise und Texte |
+| Trainerteam | Profile, Bilder, Qualifikationen, ein-/ausblenden, neue Trainer |
+| Lernvideos | Videos und Gürtelzuordnung |
+
+3. Speichern. Nach ca. 1–2 Minuten ist die Änderung online (Fortschritt unter „Actions“ auf GitHub).
+   Vor jeder Veröffentlichung prüft `scripts/check-inhalte.mjs` alle Inhalte. Bei einem Fehler bleibt die bisherige
+   Website online und GitHub schickt eine E-Mail. Den Grund zeigt der rote Lauf unter „Actions“ → „build“ → „pnpm build“.
+
+### Dokument vollständig entfernen
+1. In „Downloads“ den Eintrag löschen.
+2. In „Bilder & Dokumente“ die PDF-Datei löschen.
+3. Nach dem nächsten Build ist die Datei nicht mehr abrufbar. Ältere Fassungen bleiben in der Versionsgeschichte
+   des öffentlichen Repositorys einsehbar – vertrauliche Dateien deshalb nie hochladen. Muss eine Datei auch dort
+   verschwinden, kann Claude Code die Versionsgeschichte bereinigen.
+
+„Ausgeblendet“ bedeutet nur „nicht angezeigt“. Die Datei bleibt unter ihrer Adresse erreichbar und ist **nicht** geschützt.
+
+### Dauerhafte Links
+- Standortseiten: `/taekwondo-heimenkirch`, `/taekwondo-kisslegg`, `/taekwondo-leutkirch`
+- Probetraining mit Vorauswahl: `/probetraining?standort=leutkirch`
+- Downloads: `/download/<kennung>/` zeigt immer auf die aktuell hinterlegte Datei
 
 ## Aufbau
 
 | Ordner | Inhalt |
 |---|---|
 | `content/` | Alle bearbeitbaren Inhalte (JSON) |
+| `shared/` | Gemeinsame Regeln: Termine, Standorte, Seitentitel |
+| `scripts/` | Inhaltsprüfung vor dem Build, Nachbearbeitung (Seiten, Sitemap, Download-Links) |
 | `client/public/files/` | Bilder und PDFs |
 | `client/src/` | Seiten und Design (React + Tailwind) |
 | `worker/` | Mail-Helfer für das Probetraining-Formular (Cloudflare Worker + Resend) |

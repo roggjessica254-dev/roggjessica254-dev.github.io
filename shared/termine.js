@@ -37,24 +37,22 @@ export function formatDe(iso) {
   return `${WOCHENTAGE[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
 }
 
-function ferienSchluessel(name) {
-  return String(name || "")
-    .toLowerCase()
-    .replace(/ß/g, "ss")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+/** Alle Tage von "von" bis "bis" (ISO), "bis" leer = nur ein Tag */
+export function tageImZeitraum(von, bis) {
+  const start = parseIso(von);
+  if (!start) return [];
+  const ende = parseIso(bis) || start;
+  const tage = [];
+  for (let d = new Date(start); d <= ende && tage.length < 400; d.setDate(d.getDate() + 1)) tage.push(toIso(d));
+  return tage;
 }
 
-/** Ausfalltage eines Standorts aus der Ferienliste (nur Einträge mit Haken "Training fällt aus") */
-export function ausfalltage(ferien, standortName) {
-  const key = ferienSchluessel(standortName); // "heimenkirch", "kisslegg"
-  const liste = (ferien && ferien[key]) || [];
+/** Ausfalltage eines Standorts: alle Ferientage + weitere Ausfälle (z. B. Prüfungen, Zeltlager) */
+export function ausfalltage(ferien, standortId) {
+  const eintrag = (ferien && ferien[standortId]) || {};
   const tage = new Set();
-  for (const e of liste) {
-    if (!e || !e.faellt_aus) continue;
-    const iso = deToIso(e.datum);
-    if (iso) tage.add(iso);
-  }
+  for (const f of eintrag.ferien || []) for (const t of tageImZeitraum(f && f.von, f && f.bis)) tage.add(t);
+  for (const a of eintrag.weitere_ausfaelle || []) if (a && parseIso(a.datum)) tage.add(a.datum);
   return tage;
 }
 
@@ -70,11 +68,12 @@ export function pruefeTermine(config, ferien) {
 
   for (const st of (config && config.standorte) || []) {
     const name = st.name || "(ohne Namen)";
+    const sid = st.id || name;
     const wochentag = WOCHENTAGE.indexOf(String(st.trainingstag || "").trim());
     if (wochentag < 0) fehler.push(`${name}: Bitte einen Trainingstag auswählen.`);
-    if (!String(st.adresse || "").trim()) fehler.push(`${name}: Bitte die Trainingsadresse eintragen.`);
+    if (!String(st.strasse || "").trim() || !String(st.ort || "").trim()) fehler.push(`${name}: Bitte die Trainingsadresse eintragen.`);
 
-    const ausfall = ausfalltage(ferien, name);
+    const ausfall = ausfalltage(ferien, sid);
     const gesehen = new Set();
     const liste = [];
 
@@ -148,13 +147,13 @@ export function pruefeTermine(config, ferien) {
     }
 
     ergebnis.sort((a, b) => (a.erstes < b.erstes ? -1 : 1));
-    paare[name] = ergebnis;
+    paare[sid] = ergebnis;
   }
 
   return { fehler, hinweise, paare };
 }
 
 /** Buchbare Paare eines Standorts: Einstieg frühestens morgen (Buchungsschluss am Vortag) */
-export function offenePaare(paare, standortName, heuteIso) {
-  return ((paare && paare[standortName]) || []).filter(p => p.erstes > heuteIso);
+export function offenePaare(paare, standortId, heuteIso) {
+  return ((paare && paare[standortId]) || []).filter(p => p.erstes > heuteIso);
 }

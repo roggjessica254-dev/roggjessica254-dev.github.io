@@ -17,6 +17,7 @@ const Erwachsene = lazy(() => import("./pages/Erwachsene"));
 const Probetraining = lazy(() => import("./pages/Probetraining"));
 const StandortHeimenkirch = lazy(() => import("./pages/StandortHeimenkirch"));
 const StandortKisslegg = lazy(() => import("./pages/StandortKisslegg"));
+const StandortLeutkirch = lazy(() => import("./pages/StandortLeutkirch"));
 const UeberUns = lazy(() => import("./pages/UeberUns"));
 const Mitgliedsbeitraege = lazy(() => import("./pages/Mitgliedsbeitraege"));
 const Downloads = lazy(() => import("./pages/Downloads"));
@@ -50,6 +51,7 @@ function Router() {
         <Route path="/probetraining" component={Probetraining} />
         <Route path="/taekwondo-heimenkirch" component={StandortHeimenkirch} />
         <Route path="/taekwondo-kisslegg" component={StandortKisslegg} />
+        <Route path="/taekwondo-leutkirch" component={StandortLeutkirch} />
         <Route path="/ueber-uns" component={UeberUns} />
         <Route path="/mitgliedsbeitraege" component={Mitgliedsbeitraege} />
         <Route path="/downloads" component={Downloads} />

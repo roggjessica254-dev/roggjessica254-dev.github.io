@@ -1,335 +1,776 @@
 # Verwaltungsbereich (Pages CMS – https://app.pagescms.org)
 # Hier wird festgelegt, welche Inhalte der Website ohne Programmierkenntnisse bearbeitet werden können.
+# Jede Speicherung löst eine Prüfung aus. Bei einem Fehler bleibt die bisherige Website online und
+# GitHub schickt eine E-Mail mit dem Grund (Details: GitHub → Actions → roter Lauf → „pnpm build“).
 
 media:
+- name: dateien
+  label: Bilder & Dokumente
   input: client/public/files
   output: /files
-
 content:
-  # ---------------------------------------------------------------- Aktuelles
-  - name: aktuelles
-    label: Aktuelles (Beiträge)
-    type: collection
-    path: content/aktuelles
-    format: json
-    filename: "{primary}.json"
-    view:
-      primary: titel
-      fields: [titel, datum, ort]
-      sort: datum
-      order: desc
+- name: startseite
+  label: Startseite
+  type: file
+  path: content/startseite.json
+  format: json
+  fields:
+  - name: leutkirch_hinweis
+    label: Hinweis „Neuer Standort“ (oben auf der Startseite)
+    type: object
     fields:
-      - name: titel
-        label: Überschrift
+    - name: aktiv
+      label: Hinweis anzeigen
+      type: boolean
+      default: true
+    - name: kennzeichnung
+      label: Kleine Überschrift
+      type: string
+      description: z. B. „Neuer Standort“
+    - name: titel
+      label: Titel
+      type: string
+    - name: text
+      label: Text
+      type: text
+    - name: button_text
+      label: Beschriftung des Buttons
+      type: string
+    - name: link
+      label: Ziel des Buttons
+      type: string
+      description: z. B. /taekwondo-leutkirch
+- name: standorte
+  label: Standorte, Trainingsgruppen & Probetermine
+  type: file
+  path: content/standorte.json
+  format: json
+  fields:
+  - name: altershinweis
+    label: Hinweis zu den Altersangaben
+    type: text
+    description: Erscheint bei allen Trainingszeiten.
+  - name: standorte
+    label: Standorte
+    description: Neue Standorte bitte über Claude Code anlegen lassen (eigene Seite und Adresse nötig).
+    type: object
+    list:
+      collapsible:
+        collapsed: true
+        summary: '{name}'
+    fields:
+    - name: id
+      label: Technische Kennung
+      type: string
+      readonly: true
+      description: Nicht änderbar – bestimmt die Adresse der Standortseite.
+    - name: name
+      label: Name
+      type: string
+      required: true
+    - name: status
+      label: Status
+      type: select
+      required: true
+      description: „Geplant“ = Eröffnungshinweis und unverbindliche Interessentenanmeldung. „Aktiv“ = normale Probetraining-Buchung.
+      options:
+        values:
+        - value: aktiv
+          label: Aktiv (normaler Trainingsbetrieb)
+        - value: geplant
+          label: Geplant (noch nicht eröffnet)
+    - name: eroeffnung_text
+      label: Eröffnung (nur bei „geplant“)
+      type: string
+      description: z. B. „Mitte Februar 2027“
+    - name: trainingsort
+      label: Trainingsort
+      type: string
+      required: true
+      description: z. B. „Turnhalle Heimenkirch“
+    - name: strasse
+      label: Straße und Hausnummer
+      type: string
+      required: true
+    - name: plz
+      label: PLZ
+      type: string
+      required: true
+    - name: ort
+      label: Ort
+      type: string
+      required: true
+    - name: bundesland
+      label: Bundesland
+      type: select
+      options:
+        values:
+        - Bayern
+        - Baden-Württemberg
+    - name: trainingstag
+      label: Trainingstag
+      type: select
+      required: true
+      options:
+        values:
+        - Montag
+        - Dienstag
+        - Mittwoch
+        - Donnerstag
+        - Freitag
+        - Samstag
+        - Sonntag
+    - name: kurzbeschreibung
+      label: Kurztext oben auf der Standortseite
+      type: text
+    - name: beschreibung
+      label: Ausführlicher Text (optional)
+      type: text
+      description: Leerzeile = neuer Absatz.
+    - name: vor_ort
+      label: „Vor Ort“ – Stichpunkte (optional)
+      type: string
+      list: true
+    - name: gruppen
+      label: Trainingsgruppen
+      type: object
+      list:
+        collapsible:
+          collapsed: true
+          summary: '{nr} {name}'
+      fields:
+      - name: id
+        label: Technische Kennung
+        type: string
+        readonly: true
+        description: Nicht änderbar – verbindet Buchungen und PDF-Anhang dauerhaft mit dieser Gruppe, auch wenn sich die Bezeichnung ändert.
+      - name: nr
+        label: Nummer
+        type: string
+        readonly: true
+      - name: name
+        label: Bezeichnung
         type: string
         required: true
+        description: z. B. „Kinder 6 bis 9 Jahre“
+      - name: alter_von
+        label: Alter von
+        type: number
+        required: true
+      - name: alter_bis
+        label: Alter bis (leer = „ab … Jahren“)
+        type: number
+      - name: beginn
+        label: Beginn
+        type: string
+        required: true
+        pattern: ^\d{2}:\d{2}$
+        description: z. B. 17:00
+      - name: ende
+        label: Ende
+        type: string
+        required: true
+        pattern: ^\d{2}:\d{2}$
+        description: z. B. 18:00
+      - name: bereiche
+        label: Erscheint auf den Seiten
+        type: select
+        description: Gemischte Gruppen bei Kindern und Jugendlichen auswählen – im Formular erscheint die Gruppe trotzdem nur einmal.
+        options:
+          multiple: true
+          values:
+          - value: kinder
+            label: Kinder
+          - value: jugendliche
+            label: Jugendliche
+          - value: erwachsene
+            label: Erwachsene
+      - name: voll
+        label: Kurs ist voll → nur Warteliste
+        type: boolean
+        default: false
+      - name: pdf
+        label: PDF-Anhang für die Bestätigungsmail
+        type: file
+        description: Wird nur an Buchungen dieser Gruppe angehängt. Ohne PDF ist die Gruppe nicht buchbar (es wird nie eine andere Datei verschickt).
+        options:
+          extensions:
+          - pdf
+          path: client/public/files/dokumente
+    - name: einstiegstermine
+      label: Probetraining – Einstiegstermine
+      description: Nur diese Tage sind im Formular buchbar (bis zum Vortag). Der 2. Termin ist automatisch 7 Tage später und wird mitgebucht – nicht extra eintragen. Gilt für alle Gruppen des Standorts, die nicht „voll“ sind. Bei „geplant“ werden keine Termine angeboten.
+      type: object
+      list:
+        collapsible:
+          summary: '{datum}'
+      fields:
+      - name: datum
+        label: Datum 1. Probetraining
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: ersatz_zweiter_termin
+        label: Ersatztermin für das 2. Probetraining (optional)
+        type: date
+        description: Nur ausfüllen, wenn der 2. Termin (7 Tage später) ausfällt. Das System verschiebt nie selbst.
+        options:
+          format: yyyy-MM-dd
+      - name: hinweis
+        label: Hinweis zum Termin (optional)
+        type: string
+        description: z. B. „Alte Turnhalle“
+- name: ferienzeiten
+  label: Ferienzeiten & Trainingsausfälle
+  type: file
+  path: content/ferienzeiten.json
+  format: json
+  fields:
+  - name: ueberschrift
+    label: Überschrift
+    type: string
+  - name: hinweis
+    label: Hinweis unter den Ferienzeiten
+    type: text
+  - name: leutkirch
+    label: Leutkirch (Baden-Württemberg)
+    type: object
+    fields: &id001
+    - name: ferien
+      label: Trainingsfreie Ferien (werden auf der Website angezeigt)
+      description: Vergangene Einträge verschwinden automatisch. Diese Tage sind auch nicht als Probetraining buchbar.
+      type: object
+      list:
+        collapsible:
+          summary: '{bezeichnung} {von}'
+      fields:
+      - name: bezeichnung
+        label: Bezeichnung
+        type: string
+        description: z. B. „Faschingsferien“
+      - name: von
+        label: Von
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: bis
+        label: Bis (leer = nur ein Tag)
+        type: date
+        options:
+          format: yyyy-MM-dd
+    - name: weitere_ausfaelle
+      label: Weitere Trainingsausfälle (nicht angezeigt, nur für die Probetrainings)
+      description: z. B. Prüfungen, Zeltlager. An diesen Tagen ist kein Probetraining buchbar.
+      type: object
+      list:
+        collapsible:
+          summary: '{datum} {grund}'
+      fields:
       - name: datum
         label: Datum
         type: date
         required: true
         options:
           format: yyyy-MM-dd
-      - name: ort
-        label: Ort
+      - name: grund
+        label: Grund
         type: string
-        description: z. B. Heimenkirch, Kißlegg, Oberhaching
-      - name: vorschautext
-        label: Kurztext für die Übersicht
-        type: text
-        description: 1–2 Sätze, erscheinen in der Beitragsübersicht und oben im Beitrag.
-      - name: titelbild
-        label: Titelbild
-        type: image
-      - name: titelbild_vollstaendig
-        label: Titelbild vollständig zeigen (nicht zuschneiden)
-        type: boolean
-        default: false
-      - name: titelbild_ausschnitt
-        label: Bildausschnitt (optional, für Fortgeschrittene)
-        type: string
-        description: "z. B. 'center 30%' – leer lassen, wenn unsicher."
-      - name: text
-        label: Text
-        type: text
-        description: Absätze durch eine Leerzeile trennen. **Wort** wird fett.
-      - name: galerie
-        label: Bildergalerie
-        type: object
-        list: true
-        fields:
-          - name: bild
-            label: Bild
-            type: image
-          - name: vollstaendig
-            label: Bild vollständig zeigen (nicht zuschneiden)
-            type: boolean
-            default: false
-          - name: ausschnitt
-            label: Bildausschnitt (optional)
-            type: string
-      - name: youtube
-        label: YouTube-Videos
-        type: object
-        list: true
-        fields:
-          - name: url
-            label: YouTube-Link
-            type: string
-            description: Link aus YouTube kopieren (Teilen → Link kopieren)
-          - name: titel
-            label: Beschriftung
-            type: string
-      - name: entwurf
-        label: Entwurf (noch nicht veröffentlichen)
-        type: boolean
-        default: false
-
-  # ---------------------------------------------------------------- Probetraining
-  - name: probetraining
-    label: Probetraining (Termine & Kurse)
-    type: file
-    path: content/probetraining.json
-    format: json
+  - name: heimenkirch
+    label: Heimenkirch (Bayern)
+    type: object
+    fields: *id001
+  - name: kisslegg
+    label: Kißlegg (Baden-Württemberg)
+    type: object
+    fields: *id001
+- name: emails
+  label: Bestätigungsmails
+  type: file
+  path: content/emails.json
+  format: json
+  fields:
+  - name: absendername
+    label: Absendername
+    type: string
+    required: true
+    description: Die Absenderadresse bleibt probetraining@jessistaekwondoschule.de.
+  - name: bestaetigung
+    label: Bestätigung Probetraining
+    description: 'Platzhalter: {anrede} {vorname} {nachname} {erziehungsberechtigter} {standort} {adresse} {gruppe} {trainingszeit} {termin1} {termin2} {buchungsdetails}. Leerzeile = neuer Absatz, „- “ = Aufzählung, **Wort** = fett. {buchungsdetails} fügt den Kasten mit Standort, Adresse, Gruppe, Zeit und beiden Terminen ein. Der PDF-Anhang kommt automatisch von der gebuchten Trainingsgruppe.'
+    type: object
+    fields: &id002
+    - name: betreff
+      label: Betreff
+      type: string
+      required: true
+    - name: text
+      label: Text
+      type: text
+      required: true
+  - name: warteliste
+    label: Bestätigung Warteliste (Kurs voll)
+    description: Keine Buchungsbestätigung. Das PDF der Gruppe wird mitgeschickt, falls vorhanden.
+    type: object
+    fields: *id002
+  - name: interesse
+    label: Bestätigung Interessentenanmeldung (geplanter Standort)
+    description: Keine Buchungsbestätigung und kein PDF.
+    type: object
+    fields: *id002
+  - name: abweichungen
+    label: Abweichende Texte für einzelne Standorte oder Gruppen (optional)
+    description: Leere Felder übernehmen den Standard. Ein Eintrag mit Gruppe gilt vor einem Eintrag nur mit Standort.
+    type: object
+    list:
+      collapsible:
+        summary: '{standort} {gruppe} {mailart}'
     fields:
-      - name: standorte
-        label: Standorte
-        type: object
-        list: true
-        fields:
-          - name: name
-            label: Standort
-            type: string
-            required: true
-          - name: trainingstag
-            label: Trainingstag
-            type: select
-            required: true
-            options:
-              values: [Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag]
-          - name: adresse
-            label: Trainingsadresse
-            type: string
-            required: true
-            description: Erscheint in der Bestätigungsmail, z. B. „Turnhalle, Lindauer Str. 20, 88178 Heimenkirch“
-          - name: einstiegstermine
-            label: Einstiegstermine (1. Probetraining)
-            description: Nur diese Tage sind im Formular buchbar. Der 2. Termin ist automatisch 7 Tage später und wird mitgebucht – nicht extra eintragen. Buchbar bis zum Vortag. Widersprüche (z. B. Einstieg am 2. Termin eines anderen Einstiegs) werden beim Speichern geprüft; dann bleibt die bisherige Website online und GitHub schickt eine Fehlermail.
-            type: object
-            list: true
-            fields:
-              - name: datum
-                label: Datum 1. Probetraining
-                type: date
-                required: true
-                options:
-                  format: yyyy-MM-dd
-              - name: ersatz_zweiter_termin
-                label: Ersatztermin für das 2. Probetraining (optional)
-                type: date
-                description: Nur ausfüllen, wenn der 2. Termin (7 Tage später) ausfällt.
-                options:
-                  format: yyyy-MM-dd
-              - name: hinweis
-                label: Hinweis zum Termin (optional)
-                type: string
-                description: z. B. „Alte Turnhalle“
-          - name: kurse
-            label: Kurse
-            type: object
-            list: true
-            fields:
-              - name: name
-                label: Kursname
-                type: string
-                required: true
-              - name: zeit
-                label: Trainingszeit
-                type: string
-                description: z. B. 17:00 – 18:00 Uhr
-              - name: voll
-                label: Kurs ist voll → nur Warteliste
-                type: boolean
-                default: false
-
-  # ---------------------------------------------------------------- Mailvorlagen
-  - name: emails
-    label: Bestätigungsmails
-    type: file
-    path: content/emails.json
-    format: json
+    - name: standort
+      label: Standort
+      type: select
+      required: true
+      options:
+        values:
+        - value: heimenkirch
+          label: Heimenkirch
+        - value: kisslegg
+          label: Kißlegg
+        - value: leutkirch
+          label: Leutkirch
+    - name: gruppe
+      label: Trainingsgruppe (leer = alle Gruppen des Standorts)
+      type: select
+      options:
+        values:
+        - value: hk-kinder-6-9
+          label: 01 Heimenkirch – Kinder 6–9
+        - value: hk-kinder-jugend-10-16
+          label: 02 Heimenkirch – Kinder und Jugendliche 10–16
+        - value: kl-kinder-6-9
+          label: 03 Kißlegg – Kinder 6–9
+        - value: kl-kinder-10-14
+          label: 04 Kißlegg – Kinder 10–14
+        - value: kl-jugend-erwachsene-15
+          label: 05 Kißlegg – Jugendliche und Erwachsene ab 15
+        - value: lk-kinder-5-9
+          label: 06 Leutkirch – Kinder 5–9
+        - value: lk-kinder-jugend-10-16
+          label: 07 Leutkirch – Kinder und Jugendliche 10–16
+    - name: mailart
+      label: Gilt für
+      type: select
+      options:
+        values:
+        - value: bestaetigung
+          label: Bestätigung Probetraining
+        - value: warteliste
+          label: Warteliste
+        - value: interesse
+          label: Interessentenanmeldung
+        - value: alle
+          label: Alle
+    - name: betreff
+      label: Betreff (optional)
+      type: string
+    - name: text
+      label: Text (optional)
+      type: text
+- name: aktuelles
+  label: Aktuelles (Beiträge)
+  type: collection
+  path: content/aktuelles
+  format: json
+  filename: '{primary}.json'
+  view:
+    primary: titel
     fields:
-      - name: absendername
-        label: Absendername
-        type: string
-        required: true
-        description: Name, der als Absender erscheint. Die Absenderadresse bleibt probetraining@jessistaekwondoschule.de.
-      - name: standard_pdf
-        label: PDF-Anhang (Standard)
-        type: file
-        required: true
-        description: Wird an jede Bestätigung angehängt (max. 15 MB, empfohlen unter 2 MB).
-      - name: bestaetigung
-        label: Bestätigung Probetraining
-        type: object
-        fields:
-          - name: betreff
-            label: Betreff
-            type: string
-            required: true
-          - name: text
-            label: Text
-            type: text
-            required: true
-            description: "Platzhalter: {anrede} {vorname} {nachname} {erziehungsberechtigter} {standort} {adresse} {kurs} {trainingszeit} {termin1} {termin2} {buchungsdetails}. Leerzeile = neuer Absatz, Zeile mit „- “ = Aufzählung, **Wort** = fett. {buchungsdetails} fügt den Kasten mit Standort, Adresse, Kurs, Zeit und beiden Terminen ein."
-      - name: warteliste
-        label: Bestätigung Warteliste
-        type: object
-        fields:
-          - name: betreff
-            label: Betreff
-            type: string
-            required: true
-          - name: text
-            label: Text
-            type: text
-            required: true
-            description: Gleiche Platzhalter wie oben (ohne Termine).
-      - name: abweichungen
-        label: Abweichende Texte / PDFs für einzelne Standorte oder Kurse (optional)
-        description: Leere Felder übernehmen den Standard. Ein Eintrag mit Kurs gilt vor einem Eintrag nur mit Standort.
-        type: object
-        list: true
-        fields:
-          - name: standort
-            label: Standort
-            type: select
-            required: true
-            options:
-              values: [Heimenkirch, Kißlegg]
-          - name: kurs
-            label: Kurs (leer = alle Kurse des Standorts)
-            type: string
-            description: Exakt wie unter „Probetraining → Kurse“ geschrieben.
-          - name: mailart
-            label: Gilt für
-            type: select
-            options:
-              values:
-                - { value: bestaetigung, label: Bestätigung Probetraining }
-                - { value: warteliste, label: Bestätigung Warteliste }
-                - { value: beide, label: Beide }
-          - name: betreff
-            label: Betreff (optional)
-            type: string
-          - name: text
-            label: Text (optional)
-            type: text
-          - name: pdf
-            label: PDF-Anhang (optional)
-            type: file
-
-  # ---------------------------------------------------------------- Downloads
-  - name: downloads
-    label: Downloads
-    type: file
-    path: content/downloads.json
-    format: json
+    - titel
+    - datum
+    - standort
+    - entwurf
+    sort: datum
+    order: desc
+  fields:
+  - name: titel
+    label: Überschrift
+    type: string
+    required: true
+  - name: datum
+    label: Datum (bestimmt die Reihenfolge)
+    type: date
+    required: true
+    options:
+      format: yyyy-MM-dd
+  - name: entwurf
+    label: Entwurf (noch nicht veröffentlichen)
+    type: boolean
+    default: true
+    description: Entwürfe erscheinen nirgends auf der Website. Zum Veröffentlichen Haken entfernen.
+  - name: archiviert
+    label: Archiviert
+    type: boolean
+    default: false
+    description: Archivierte Beiträge erscheinen nicht mehr in der Übersicht und auf der Startseite, ihr Link bleibt aber gültig.
+  - name: standort
+    label: Standort
+    type: select
+    options:
+      values:
+      - value: alle
+        label: Standortübergreifend
+      - value: heimenkirch
+        label: Heimenkirch
+      - value: kisslegg
+        label: Kißlegg
+      - value: leutkirch
+        label: Leutkirch
+  - name: ort
+    label: Ort (Anzeige)
+    type: string
+    description: z. B. Heimenkirch, Kißlegg, Oberhaching
+  - name: vorschautext
+    label: Kurztext für die Übersicht
+    type: text
+    description: 1–2 Sätze, erscheinen in der Beitragsübersicht und auf der Startseite.
+  - name: titelbild
+    label: Titelbild
+    type: image
+    options:
+      path: client/public/files/bilder
+  - name: titelbild_vollstaendig
+    label: Titelbild vollständig zeigen (nicht zuschneiden)
+    type: boolean
+    default: false
+  - name: titelbild_ausschnitt
+    label: Bildausschnitt (optional, für Fortgeschrittene)
+    type: string
+    description: z. B. 'center 30%' – leer lassen, wenn unsicher.
+  - name: text
+    label: Text
+    type: text
+    description: Absätze durch eine Leerzeile trennen. **Wort** wird fett.
+  - name: galerie
+    label: Bildergalerie
+    type: object
+    list: true
     fields:
-      - name: dateien
-        label: Dateien
-        type: object
-        list: true
-        fields:
-          - name: titel
-            label: Titel
-            type: string
-            required: true
-          - name: beschreibung
-            label: Beschreibung
-            type: text
-          - name: datei
-            label: Datei (PDF)
-            type: file
-            required: true
-
-  # ---------------------------------------------------------------- Ferienzeiten
-  - name: ferienzeiten
-    label: Ferienzeiten / Trainingsausfälle
-    type: file
-    path: content/ferienzeiten.json
-    format: json
+    - name: bild
+      label: Bild
+      type: image
+      options:
+        path: client/public/files/bilder
+    - name: vollstaendig
+      label: Bild vollständig zeigen (nicht zuschneiden)
+      type: boolean
+      default: false
+    - name: ausschnitt
+      label: Bildausschnitt (optional)
+      type: string
+  - name: youtube
+    label: YouTube-Videos
+    type: object
+    list: true
     fields:
-      - name: ueberschrift
+    - name: url
+      label: YouTube-Link
+      type: string
+      description: Link aus YouTube kopieren (Teilen → Link kopieren). Das Video öffnet sich erst beim Anklicken.
+    - name: titel
+      label: Beschriftung
+      type: string
+- name: downloads
+  label: Downloads
+  type: file
+  path: content/downloads.json
+  format: json
+  fields:
+  - name: dateien
+    label: Dokumente
+    description: 'Reihenfolge per Verschieben ändern. Status: „sichtbar“ = auf der Website · „ausgeblendet“ = nicht angezeigt, die Datei bleibt aber unter ihrer Adresse erreichbar (nicht vertraulich!) · „archiviert“ = im eingeklappten Archiv. Ganz entfernen: Eintrag löschen UND die Datei unter „Bilder & Dokumente“ löschen.'
+    type: object
+    list:
+      collapsible:
+        collapsed: true
+        summary: '{titel} ({status})'
+    fields:
+    - name: id
+      label: Kennung für den dauerhaften Link
+      type: string
+      required: true
+      pattern: ^[a-z0-9-]+$
+      description: Nur Kleinbuchstaben, Ziffern und Bindestriche, z. B. „jahresplaner-2027-kisslegg“. Ergibt den Link /download/jahresplaner-2027-kisslegg – er zeigt immer auf die aktuelle Datei.
+    - name: titel
+      label: Titel
+      type: string
+      required: true
+    - name: beschreibung
+      label: Kurze Beschreibung
+      type: text
+    - name: kategorie
+      label: Kategorie
+      type: reference
+      options:
+        collection: download_kategorien
+        value: '{id}'
+        label: '{name}'
+    - name: standort
+      label: Standort
+      type: select
+      description: Jahresplaner mit Standort erscheinen zusätzlich als Button bei den Ferienzeiten dieses Standorts.
+      options:
+        values:
+        - value: alle
+          label: Standortübergreifend
+        - value: heimenkirch
+          label: Heimenkirch
+        - value: kisslegg
+          label: Kißlegg
+        - value: leutkirch
+          label: Leutkirch
+    - name: datum
+      label: Veranstaltungsdatum (optional)
+      type: date
+      options:
+        format: yyyy-MM-dd
+    - name: datei
+      label: PDF-Datei
+      type: file
+      required: true
+      description: Zum Austauschen einfach eine neue Datei wählen – der dauerhafte Link zeigt danach automatisch auf die neue Datei.
+      options:
+        extensions:
+        - pdf
+        path: client/public/files/dokumente
+    - name: status
+      label: Status
+      type: select
+      required: true
+      default: sichtbar
+      options:
+        values:
+        - value: sichtbar
+          label: Sichtbar
+        - value: ausgeblendet
+          label: Ausgeblendet
+        - value: archiviert
+          label: Archiviert
+    - name: ablaufdatum
+      label: Automatisch ausblenden ab (optional)
+      type: date
+      description: Ab diesem Tag wird das Dokument automatisch nicht mehr angezeigt – ohne erneutes Speichern.
+      options:
+        format: yyyy-MM-dd
+- name: download_kategorien
+  label: Download-Kategorien
+  type: file
+  path: content/download-kategorien.json
+  format: json
+  list: true
+  fields:
+  - name: id
+    label: Kennung
+    type: string
+    required: true
+    pattern: ^[a-z0-9-]+$
+    description: Nur Kleinbuchstaben, Ziffern und Bindestriche. Nach dem Anlegen nicht mehr ändern. „jahresplaner“ wird für die Ferienzeiten-Buttons verwendet.
+  - name: name
+    label: Name
+    type: string
+    required: true
+  - name: beschreibung
+    label: Beschreibung (optional)
+    type: string
+- name: beitraege
+  label: Mitgliedsbeiträge, Flex-Abo & Anmeldegebühr
+  type: file
+  path: content/beitraege.json
+  format: json
+  fields:
+  - name: stufen
+    label: Monatliche Beiträge
+    type: object
+    list:
+      collapsible:
+        summary: '{name}'
+    fields:
+    - name: name
+      label: Bezeichnung
+      type: string
+      required: true
+    - name: ausbildungsstand
+      label: Ausbildungsstand
+      type: string
+    - name: regulaer
+      label: Regulär (€)
+      type: number
+      required: true
+    - name: tsv
+      label: TSV Heimenkirch (€)
+      type: number
+      required: true
+    - name: drittes
+      label: Drittes Familienmitglied (€)
+      type: number
+      required: true
+  - name: hinweis_tabelle
+    label: Hinweis unter der Tabelle (optional)
+    type: string
+  - name: flex_abo
+    label: Flex-Abo
+    type: object
+    fields:
+    - name: aktiv
+      label: Anzeigen
+      type: boolean
+      default: true
+    - name: titel
+      label: Überschrift
+      type: string
+    - name: frage
+      label: Einleitende Frage
+      type: string
+    - name: preis
+      label: Aufpreis pro Monat (€)
+      type: number
+      required: true
+      description: Wird überall auf der Website verwendet (Beitragsseite, FAQ).
+    - name: preis_zusatz
+      label: Text neben dem Preis
+      type: string
+    - name: beschreibung
+      label: Beschreibung
+      type: text
+      description: '{preis} wird automatisch durch den Aufpreis ersetzt (z. B. „20 €“).'
+    - name: kennzeichnung
+      label: Kleine Kennzeichnung (optional)
+      type: string
+  - name: anmeldegebuehr
+    label: Anmeldegebühr
+    type: object
+    fields:
+    - name: erstes
+      label: Erstes Familienmitglied
+      type: object
+      fields:
+      - name: titel
         label: Überschrift
         type: string
-      - name: heimenkirch
-        label: Heimenkirch
-        type: object
+      - name: betrag
+        label: Betrag (€)
+        type: number
+      - name: enthalten
+        label: Enthalten
+        type: string
         list: true
-        fields:
-          - name: datum
-            label: Datum (z. B. 24.12.2026)
-            type: string
-          - name: grund
-            label: Was ist los?
-            type: string
-          - name: faellt_aus
-            label: Training fällt aus
-            type: boolean
-            default: false
-      - name: kisslegg
-        label: Kißlegg
-        type: object
-        list: true
-        fields:
-          - name: datum
-            label: Datum (z. B. 25.12.2026)
-            type: string
-          - name: grund
-            label: Was ist los?
-            type: string
-          - name: faellt_aus
-            label: Training fällt aus
-            type: boolean
-            default: false
-
-  # ---------------------------------------------------------------- Lernvideos
-  - name: lernvideos
-    label: Lernvideos (YouTube)
-    type: file
-    path: content/lernvideos.json
-    format: json
+    - name: weitere
+      label: Ab dem zweiten Familienmitglied
+      type: object
+      fields:
+      - name: titel
+        label: Überschrift
+        type: string
+      - name: betrag
+        label: Betrag (€)
+        type: number
+      - name: text
+        label: Zusatztext (optional)
+        type: string
+- name: trainer
+  label: Trainerteam
+  type: file
+  path: content/trainer.json
+  format: json
+  fields:
+  - name: trainer
+    label: Trainerinnen und Trainer
+    description: Reihenfolge per Verschieben ändern. Neue Trainer mit „Hinzufügen“ anlegen.
+    type: object
+    list:
+      collapsible:
+        collapsed: true
+        summary: '{name}'
     fields:
-      - name: videos
-        label: Videos
-        type: object
-        list: true
-        fields:
-          - name: guertel
-            label: Gürtelstufe
-            type: select
-            required: true
-            options:
-              values:
-                - { value: weissgurt, label: Weißgurt }
-                - { value: weiss-gelb-gurt, label: Weiß-Gelb-Gurt }
-                - { value: gelbgurt, label: Gelbgurt }
-                - { value: gelb-gruen-gurt, label: Gelb-Grün-Gurt }
-                - { value: gruen-gurt, label: Grüngurt }
-                - { value: gruen-blau-gurt, label: Grün-Blau-Gurt }
-                - { value: blaugurt, label: Blaugurt }
-                - { value: blau-braun-gurt, label: Blau-Braun-Gurt }
-                - { value: braungurt, label: Braungurt }
-                - { value: braun-schwarz-gurt, label: Braun-Schwarz-Gurt }
-                - { value: schwarzgurt, label: Schwarzgurt }
-          - name: titel
-            label: Titel
-            type: string
-            required: true
-          - name: url
-            label: YouTube-Link
-            type: string
-            required: true
-          - name: beschreibung
-            label: Kurzbeschreibung
-            type: string
+    - name: name
+      label: Name
+      type: string
+      required: true
+    - name: sichtbar
+      label: Auf der Website anzeigen
+      type: boolean
+      default: true
+    - name: untertitel
+      label: Graduierung / Funktion
+      type: string
+      description: z. B. „4. DAN Taekwondo | Leistungssport“
+    - name: bild
+      label: Bild (optional)
+      type: image
+      options:
+        path: client/public/files/bilder
+    - name: bild_alt
+      label: Bildbeschreibung (für Barrierefreiheit)
+      type: string
+    - name: bild_ausschnitt
+      label: Bildausschnitt (optional)
+      type: string
+      description: z. B. 'center 30%' – leer lassen, wenn unsicher.
+    - name: text
+      label: Beschreibung
+      type: text
+      description: Leerzeile = neuer Absatz.
+    - name: qualifikationen
+      label: Qualifikationen
+      type: string
+      list: true
+- name: lernvideos
+  label: Lernvideos (YouTube)
+  type: file
+  path: content/lernvideos.json
+  format: json
+  fields:
+  - name: videos
+    label: Videos
+    type: object
+    list: true
+    fields:
+    - name: guertel
+      label: Gürtelstufe
+      type: select
+      required: true
+      options:
+        values:
+        - value: weissgurt
+          label: Weißgurt
+        - value: weiss-gelb-gurt
+          label: Weiß-Gelb-Gurt
+        - value: gelbgurt
+          label: Gelbgurt
+        - value: gelb-gruen-gurt
+          label: Gelb-Grün-Gurt
+        - value: gruen-gurt
+          label: Grüngurt
+        - value: gruen-blau-gurt
+          label: Grün-Blau-Gurt
+        - value: blaugurt
+          label: Blaugurt
+        - value: blau-braun-gurt
+          label: Blau-Braun-Gurt
+        - value: braungurt
+          label: Braungurt
+        - value: braun-schwarz-gurt
+          label: Braun-Schwarz-Gurt
+        - value: schwarzgurt
+          label: Schwarzgurt
+    - name: titel
+      label: Titel
+      type: string
+      required: true
+    - name: url
+      label: YouTube-Link
+      type: string
+      required: true
+    - name: beschreibung
+      label: Kurzbeschreibung
+      type: string

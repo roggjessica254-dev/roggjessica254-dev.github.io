@@ -1,63 +1,131 @@
-// Nach dem Vite-Build: statische Seiten für alle Adressen erzeugen,
-// damit jede Unterseite direkt aufrufbar ist (GitHub Pages kennt keine SPA-Weiterleitung).
+// Nach dem Vite-Build:
+// - für jede Adresse eine eigene index.html mit passendem Seitentitel, Beschreibung und Standortdaten (Google)
+//   (GitHub Pages kennt keine SPA-Weiterleitung, außerdem lesen Suchmaschinen so die richtigen Titel)
+// - Sitemap und robots.txt
+// - Einstellungen für den Mail-Helfer (probetraining-config.json)
+// - dauerhafte Download-Links /download/<id>/ (zeigen immer auf die aktuelle Datei)
 import fs from "node:fs";
 import path from "node:path";
 import { pruefeTermine } from "../shared/termine.js";
+import { seitenMeta } from "../shared/seiten-meta.js";
+import { pfad, istGeplant, adresseZeile, zeitText } from "../shared/standorte.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-const dist = path.join(root, "dist");
+const dist = process.env.DIST_DIR || path.join(root, "dist");
+const BASIS = "https://www.jessistaekwondoschule.de";
+const lies = f => JSON.parse(fs.readFileSync(path.join(root, "content", f), "utf8"));
 const indexHtml = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 
+const standortDaten = lies("standorte.json");
+const META = seitenMeta(standortDaten);
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// ---------- Strukturierte Daten (schema.org) ----------
+function standortLd(s) {
+  return {
+    "@type": "SportsActivityLocation",
+    name: `Jessi's Taekwondoschule ${s.name}`,
+    url: `${BASIS}${pfad(s)}`,
+    telephone: "+491629277072",
+    email: "info@jessistaekwondoschule.de",
+    address: { "@type": "PostalAddress", streetAddress: s.strasse, postalCode: s.plz, addressLocality: s.ort, addressCountry: "DE" },
+    ...(istGeplant(s)
+      ? { description: `Taekwondo in ${s.ort} im ${s.trainingsort}. Eröffnung geplant: ${s.eroeffnung_text}.` }
+      : { description: `Taekwondo in ${s.name} im ${s.trainingsort}, ${adresseZeile(s)}.` }),
+  };
+}
+const organisation = {
+  "@context": "https://schema.org",
+  "@type": "SportsOrganization",
+  name: "Jessi's Taekwondoschule",
+  url: BASIS,
+  telephone: "+491629277072",
+  email: "info@jessistaekwondoschule.de",
+  founder: { "@type": "Person", name: "Jessica Rogg", jobTitle: "Taekwondo-Trainerin, 4. DAN" },
+  location: standortDaten.standorte.map(standortLd),
+};
+
+function seite(route, ld) {
+  const m = META[route] || META["/"];
+  let html = indexHtml
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(m.title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(m.description)}" />`)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(ld)}</script>`);
+  const canonical = `<link rel="canonical" href="${BASIS}${route === "/" ? "/" : route}" />`;
+  html = html.replace("</head>", `    ${canonical}\n  </head>`);
+  if (route === "/danke") html = html.replace("</head>", `    <meta name="robots" content="noindex" />\n  </head>`);
+  return html;
+}
+
+function schreibe(route, html) {
+  const dir = route === "/" ? dist : path.join(dist, route.slice(1));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), html);
+}
+
+// ---------- Seiten ----------
 const routes = [
-  "kinder-taekwondo",
-  "jugendliche",
-  "erwachsene",
-  "jugendliche-erwachsene",
-  "probetraining",
-  "taekwondo-heimenkirch",
-  "taekwondo-kisslegg",
-  "ueber-uns",
-  "mitgliedsbeitraege",
-  "downloads",
-  "schulprojekte",
-  "faq",
-  "kontakt",
-  "impressum",
-  "datenschutz",
-  "danke",
-  "aktuelles",
-  "lernvideos",
+  "/kinder-taekwondo", "/jugendliche", "/erwachsene", "/jugendliche-erwachsene", "/probetraining",
+  ...standortDaten.standorte.map(pfad),
+  "/ueber-uns", "/mitgliedsbeitraege", "/downloads", "/schulprojekte", "/faq", "/kontakt",
+  "/impressum", "/datenschutz", "/danke", "/aktuelles", "/lernvideos",
 ];
 
+// Aktuelles: nur veröffentlichte Beiträge (Entwürfe erhalten keine Seite)
 const newsDir = path.join(root, "content", "aktuelles");
+const news = [];
 for (const file of fs.readdirSync(newsDir)) {
-  if (file.endsWith(".json")) routes.push(`aktuelles/${file.slice(0, -5)}`);
+  if (!file.endsWith(".json")) continue;
+  const p = JSON.parse(fs.readFileSync(path.join(newsDir, file), "utf8"));
+  if (p.entwurf || !p.titel) continue;
+  const route = `/aktuelles/${file.slice(0, -5)}`;
+  META[route] = { title: `${p.titel} | Jessi's Taekwondoschule`, description: p.vorschautext || META["/aktuelles"].description };
+  routes.push(route);
+  if (!p.archiviert) news.push(route);
 }
 
+schreibe("/", seite("/", organisation));
 for (const r of routes) {
-  const dir = path.join(dist, r);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "index.html"), indexHtml);
+  const s = standortDaten.standorte.find(x => pfad(x) === r);
+  schreibe(r, seite(r, s ? { "@context": "https://schema.org", ...standortLd(s) } : organisation));
 }
-fs.writeFileSync(path.join(dist, "404.html"), indexHtml);
+fs.writeFileSync(path.join(dist, "404.html"), seite("/", organisation));
 
-// Einstellungen fürs Formular (liest der Mail-Helfer bei Cloudflare): geprüfte Terminpaare + Mailvorlagen
-const lies = f => JSON.parse(fs.readFileSync(path.join(root, "content", f), "utf8"));
-const probetraining = lies("probetraining.json");
-const { paare } = pruefeTermine(probetraining, lies("ferienzeiten.json"));
+// ---------- Einstellungen für den Mail-Helfer ----------
+const { paare } = pruefeTermine(standortDaten, lies("ferienzeiten.json"));
 fs.writeFileSync(
   path.join(dist, "probetraining-config.json"),
   JSON.stringify({
     erstellt: new Date().toISOString(),
-    standorte: (probetraining.standorte || []).map(s => ({
+    standorte: standortDaten.standorte.map(s => ({
+      id: s.id,
       name: s.name,
-      adresse: s.adresse,
-      kurse: (s.kurse || []).map(k => ({ name: k.name, zeit: k.zeit, voll: !!k.voll })),
-      paare: paare[s.name] || [],
+      status: s.status,
+      trainingstag: s.trainingstag,
+      adresse: `${s.trainingsort}, ${adresseZeile(s)}`,
+      gruppen: (s.gruppen || []).map(g => ({ id: g.id, name: g.name, zeit: zeitText(g), voll: !!g.voll, pdf: g.pdf || "" })),
+      paare: istGeplant(s) ? [] : paare[s.id] || [],
     })),
     emails: lies("emails.json"),
   })
 );
+
+// ---------- Dauerhafte Download-Links ----------
+// /download/<id>/ leitet immer auf die aktuell hinterlegte Datei weiter – auch nach einem Austausch.
+const downloads = lies("downloads.json").dateien || [];
+let weiterleitungen = 0;
+for (const d of downloads) {
+  if (!d.id || !d.datei || d.status === "ausgeblendet") continue;
+  const ziel = esc(d.datei);
+  const dir = path.join(dist, "download", d.id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "index.html"),
+    `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${ziel}"><link rel="canonical" href="${BASIS}${ziel}"><title>${esc(d.titel)}</title></head><body><p><a href="${ziel}">${esc(d.titel)} herunterladen</a></p></body></html>`
+  );
+  weiterleitungen++;
+}
 
 // Alte PDF-Links (/manus-storage/...) weiter erreichbar halten, z. B. aus älteren E-Mails
 const files = path.join(dist, "files");
@@ -67,15 +135,14 @@ for (const f of fs.readdirSync(files)) {
   if (f.toLowerCase().endsWith(".pdf")) fs.copyFileSync(path.join(files, f), path.join(legacy, f));
 }
 
-// Sitemap
-const base = "https://www.jessistaekwondoschule.de";
-const urls = ["", ...routes.filter(r => r !== "danke" && r !== "jugendliche-erwachsene")];
+// ---------- Sitemap ----------
+const sitemapRoutes = ["/", ...routes.filter(r => !["/danke", "/jugendliche-erwachsene"].includes(r) && (!r.startsWith("/aktuelles/") || news.includes(r)))];
 fs.writeFileSync(
   path.join(dist, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map(u => `  <url><loc>${base}/${u}</loc></url>`)
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapRoutes
+    .map(u => `  <url><loc>${BASIS}${u === "/" ? "/" : u}</loc></url>`)
     .join("\n")}\n</urlset>\n`
 );
-fs.writeFileSync(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASIS}/sitemap.xml\n`);
 
-console.log(`Postbuild: ${routes.length} Unterseiten erzeugt.`);
+console.log(`Postbuild: ${routes.length + 1} Seiten, ${weiterleitungen} Download-Links, Sitemap mit ${sitemapRoutes.length} Adressen.`);

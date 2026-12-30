@@ -1,6 +1,5 @@
 {
   "absendername": "Jessi's Taekwondoschule",
-  "standard_pdf": "/files/probetraining-info_a4ae16e8.pdf",
   "bestaetigung": {
     "betreff": "Deine Probetraining-Buchung – Jessi's Taekwondoschule",
     "text": "{anrede},\n\nvielen Dank für deine Buchung zum Probetraining bei Jessi's Taekwondoschule. Wir freuen uns sehr, dich (oder dein Kind) beim Probetraining begrüßen zu dürfen!\n\n{buchungsdetails}\n\nIm Anhang findest du ein Infoblatt mit allen wichtigen Informationen zum Probetraining, damit du bestens vorbereitet bist.\n\n**Zum Probetraining brauchst du lediglich:**\n- bequeme Sportkleidung\n- etwas zu trinken\n\nDas Probetraining ist selbstverständlich kostenlos und unverbindlich. Wenn du vorab Fragen hast, kannst du dich jederzeit gerne bei mir melden.\n\nSportliche Grüße\nJessica Rogg\nJessi's Taekwondoschule\ninfo@jessistaekwondoschule.de · 0162 9277072"
@@ -9,5 +8,9 @@
     "betreff": "Du stehst auf der Warteliste – Jessi's Taekwondoschule",
     "text": "{anrede},\n\nvielen Dank für dein Interesse an Jessi's Taekwondoschule.\n\nDer gewünschte Kurs ist im Moment leider voll belegt. Wir haben dich auf unsere **Warteliste** gesetzt und melden uns bei dir, sobald ein Platz frei wird. Dann vereinbaren wir gemeinsam einen Termin für dein Probetraining.\n\n{buchungsdetails}\n\nIm Anhang findest du schon jetzt unser Infoblatt mit allen wichtigen Informationen zum Probetraining.\n\nDu möchtest doch nicht mehr auf der Warteliste stehen? Dann antworte einfach kurz auf diese E-Mail.\n\nSportliche Grüße\nJessica Rogg\nJessi's Taekwondoschule\ninfo@jessistaekwondoschule.de · 0162 9277072"
   },
-  "abweichungen": []
+  "abweichungen": [],
+  "interesse": {
+    "betreff": "Deine Interessentenanmeldung – Jessi's Taekwondoschule",
+    "text": "{anrede},\n\nvielen Dank für dein Interesse an unserem neuen Standort {standort}!\n\nDeine unverbindliche Anmeldung ist bei uns eingegangen. Dies ist noch keine Buchung eines Probetrainings. Sobald der Eröffnungstermin feststeht, melden wir uns bei dir.\n\n{buchungsdetails}\n\nSportliche Grüße\nJessica Rogg\nJessi's Taekwondoschule\ninfo@jessistaekwondoschule.de · 0162 9277072"
+  }
 }

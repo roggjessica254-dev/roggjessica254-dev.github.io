@@ -2,11 +2,12 @@ import SEOHead from "@/components/SEOHead";
 import { FadeIn, CTAButton, SectionHeading, MediaPlaceholder } from "@/components/SectionComponents";
 import { Award, Heart, Users, Star } from "lucide-react";
 import { IMAGES } from "@/lib/images";
+import { trainer, absaetze, meta } from "@/lib/content";
 
 export default function UeberUns() {
   return (
     <div className="min-h-screen">
-      <SEOHead title="Über uns – Jessica Rogg, 4. DAN | Jessi's Taekwondoschule" description="Lernen Sie Jessica Rogg kennen: 4. DAN, mehrfache Deutsche Meisterin und Physiotherapeutin. Die Philosophie hinter Jessi's Taekwondoschule." />
+      <SEOHead title={meta("/ueber-uns").title} description={meta("/ueber-uns").description} />
       {/* Hero */}
       <section className="relative py-32 overflow-hidden">
         <div className="absolute inset-0">
@@ -84,95 +85,44 @@ export default function UeberUns() {
             </FadeIn>
           </div>
 
-          {/* Jessica */}
-          <div className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-            <FadeIn>
-              <div className="grid md:grid-cols-[13rem_1fr] gap-6 items-start">
-                <img src={IMAGES.christianJessicaDan} alt="Jessica Rogg mit Christian Rogg nach ihrer DAN-Prüfung" className="w-full aspect-[3/4] object-cover rounded-md" />
-                <div>
-                  <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">Jessica Rogg</h3>
-                  <p className="text-tkd-cyan font-semibold mb-4">Inhaberin | 4. DAN Taekwondo | Physiotherapeutin</p>
-                  <p className="text-gray-700 leading-relaxed mb-3">
-                    Jessica Rogg ist Gründerin und Inhaberin von Jessi's Taekwondoschule. Sie blickt auf über 10 Jahre aktiven Leistungssport auf Turnieren zurück und war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU).
-                  </p>
-                  <p className="text-gray-700 leading-relaxed">
-                    Als erfahrene Trainerin verbindet sie leistungsorientiertes Training mit moderner Trainingslehre und ihrem Fachwissen als Physiotherapeutin. Mit dem 4. DAN Taekwondo steht sie für höchste fachliche Kompetenz und eine klare Trainingsphilosophie.
-                  </p>
+          {/* Trainerteam – Pages CMS: „Trainerteam“ (Bilder, Texte, Qualifikationen, ein-/ausblenden) */}
+          {trainer.map(t => (
+            <div key={t.name} className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-6 sm:p-8 border border-gray-200 shadow-sm">
+              <FadeIn>
+                <div className={t.bild ? "grid md:grid-cols-[13rem_1fr] gap-6 items-start" : ""}>
+                  {t.bild && (
+                    <img
+                      src={t.bild}
+                      alt={t.bild_alt || t.name}
+                      loading="lazy"
+                      className="w-full max-w-xs mx-auto md:max-w-none aspect-[3/4] object-cover rounded-md"
+                      style={t.bild_ausschnitt ? { objectPosition: t.bild_ausschnitt } : undefined}
+                    />
+                  )}
+                  <div>
+                    <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">{t.name}</h3>
+                    {t.untertitel && <p className="text-tkd-cyan font-semibold mb-4">{t.untertitel}</p>}
+                    {absaetze(t.text).map((absatz, i) => (
+                      <p key={i} className="text-gray-700 leading-relaxed mb-3 last:mb-0">{absatz}</p>
+                    ))}
+                    {t.qualifikationen && t.qualifikationen.filter(Boolean).length > 0 && (
+                      <div className="mt-5 rounded-lg bg-[#F1F7F6] border border-tkd-cyan/15 p-4">
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 mb-2">Qualifikationen</p>
+                        <ul className="space-y-1.5">
+                          {t.qualifikationen.filter(Boolean).map((q, i) => (
+                            <li key={i} className="flex items-start gap-2 text-sm text-gray-800">
+                              <Award className="w-4 h-4 text-tkd-cyan shrink-0 mt-0.5" />
+                              <span>{q}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </FadeIn>
-          </div>
-
-          {/* Christian */}
-          <div className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-            <FadeIn>
-              <div className="grid md:grid-cols-[13rem_1fr] gap-6 items-start">
-                <img src={IMAGES.christianBeach} alt="Christian Rogg beim Taekwondo am Strand" className="w-full aspect-[3/4] object-cover object-[center_52%] rounded-md" />
-                <div>
-                  <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">Christian Rogg</h3>
-                  <p className="text-tkd-cyan font-semibold mb-4">4. DAN Taekwondo | 1. DAN Allkampf</p>
-                  <p className="text-gray-700 leading-relaxed mb-3">
-                    Christian Rogg verfügt über mehr als 30 Jahre Trainererfahrung im Taekwondo. Er führte 16 Jahre lang erfolgreich eine eigene Taekwondoschule und coachte zahlreiche Sportler auf nationaler und internationaler Ebene – mit mehrfachen Medaillenerfolgen.
-                  </p>
-                  <p className="text-gray-700 leading-relaxed">
-                    Seine enorme Erfahrung, taktische Kompetenz und sein Blick für individuelle Entwicklung machen ihn zu einer tragenden Säule unseres Trainerteams.
-                  </p>
-                </div>
-              </div>
-            </FadeIn>
-          </div>
-
-          {/* Manuela */}
-          <div className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-            <FadeIn>
-              <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">Manuela Rogg</h3>
-              <p className="text-tkd-cyan font-semibold mb-4">1. DAN Taekwondo | Kinder- und Jugendtraining</p>
-              <p className="text-gray-700 leading-relaxed mb-3">
-                Manuela Rogg leitete gemeinsam mit Christian Rogg über 16 Jahre eine eigene Taekwondoschule. Mit über 30 Jahren Trainererfahrung ist sie spezialisiert auf altersgerechtes Kinder- und Jugendtraining.
-              </p>
-              <p className="text-gray-700 leading-relaxed">
-                Sie versteht es, Disziplin, Spaß und Wertevermittlung kindgerecht zu verbinden und schafft eine Trainingsatmosphäre, in der sich Kinder sicher und gestärkt entwickeln können.
-              </p>
-            </FadeIn>
-          </div>
-
-          {/* Marcel */}
-          <div className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-            <FadeIn>
-              <div className="grid md:grid-cols-[13rem_1fr] gap-6 items-start">
-                <img src={IMAGES.trainerteamMarcelJoshua} alt="Trainerteam mit Marcel Rogg und Joshua Lampert" className="w-full aspect-[3/4] object-cover rounded-md" />
-                <div>
-                  <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">Marcel Rogg</h3>
-                  <p className="text-tkd-cyan font-semibold mb-4">3. DAN Taekwondo | Leistungssport</p>
-                  <p className="text-gray-700 leading-relaxed mb-3">
-                    Marcel Rogg bringt über 10 Jahre Wettkampferfahrung im Leistungssport mit. Er war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU) und verfügt über umfassende Erfahrung im Turnierbereich.
-                  </p>
-                  <p className="text-gray-700 leading-relaxed">
-                    Als Trainer vermittelt er praxisnahes Wettkampfverständnis, Dynamik und moderne Trainingsmethoden.
-                  </p>
-                </div>
-              </div>
-            </FadeIn>
-          </div>
-
-          {/* Joshua */}
-          <div className="max-w-4xl mx-auto mb-12 bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-            <FadeIn>
-              <div className="grid md:grid-cols-[13rem_1fr] gap-6 items-start">
-                <img src={IMAGES.trainerteamMarcelJoshua} alt="Trainerteam mit Marcel Rogg und Joshua Lampert" className="w-full aspect-[3/4] object-cover rounded-md" />
-                <div>
-                  <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">Joshua Lampert</h3>
-                  <p className="text-tkd-cyan font-semibold mb-4">4. DAN Taekwondo | Leistungssport</p>
-                  <p className="text-gray-700 leading-relaxed mb-3">
-                    Joshua Lampert verfügt über mehr als 10 Jahre aktive Wettkampferfahrung und war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU).
-                  </p>
-                  <p className="text-gray-700 leading-relaxed">
-                    Mit dem 4. DAN Taekwondo zählt er zu den technisch und taktisch erfahrensten Trainern im Team. Er steht für leistungsorientiertes Training, Präzision und konsequente Weiterentwicklung.
-                  </p>
-                </div>
-              </div>
-            </FadeIn>
-          </div>
+              </FadeIn>
+            </div>
+          ))}
 
           {/* Philosophie im Trainerteam */}
           <div className="max-w-4xl mx-auto bg-white rounded-lg p-8 border border-gray-200 shadow-sm">

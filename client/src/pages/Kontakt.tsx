@@ -1,11 +1,15 @@
 import SEOHead from "@/components/SEOHead";
+import { Link } from "wouter";
+import { standorte, meta } from "@/lib/content";
+import { akzent } from "@/components/Standorte";
+import { pfad, istGeplant, adresseZeile } from "@shared/standorte.js";
 import { FadeIn, CTAButton } from "@/components/SectionComponents";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 
 export default function Kontakt() {
   return (
     <div className="min-h-screen">
-      <SEOHead title="Kontakt – Jessi's Taekwondoschule" description="Kontaktieren Sie Jessi's Taekwondoschule per Telefon oder E-Mail. Standorte in Heimenkirch und Kißlegg." />
+      <SEOHead title={meta("/kontakt").title} description={meta("/kontakt").description} />
       <section className="relative py-32 overflow-hidden bg-tkd-navy">
         <div className="container relative z-10 text-center">
           <FadeIn>
@@ -41,22 +45,21 @@ export default function Kontakt() {
                 <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
                   <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Standorte</h3>
                   <div className="space-y-4">
-                    <div className="flex items-start gap-3">
-                      <MapPin className="w-5 h-5 text-tkd-cyan shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-gray-900 font-medium">Heimenkirch</p>
-                        <p className="text-gray-600 text-sm">Turnhalle, Lindauer Str. 20, 88178</p>
-                        <p className="text-tkd-cyan text-sm mt-1">Donnerstags</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <MapPin className="w-5 h-5 text-[#FF6B6B] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-gray-900 font-medium">Kißlegg</p>
-                        <p className="text-gray-600 text-sm">Elements, Eugen-Bolz-Str. 26, 88353</p>
-                        <p className="text-[#FF6B6B] text-sm mt-1">Freitags</p>
-                      </div>
-                    </div>
+                    {standorte.map(st => {
+                      const a = akzent(st.id);
+                      return (
+                        <Link key={st.id} href={pfad(st)} className="flex items-start gap-3 group">
+                          <MapPin className={`w-5 h-5 shrink-0 mt-0.5 ${a.text}`} />
+                          <div>
+                            <p className="text-gray-900 font-medium group-hover:text-tkd-cyan transition-colors">
+                              {st.name} {istGeplant(st) && <span className="ml-1 text-xs font-semibold text-tkd-cyan">neu · Eröffnung {st.eroeffnung_text}</span>}
+                            </p>
+                            <p className="text-gray-600 text-sm">{st.trainingsort}, {adresseZeile(st)}</p>
+                            <p className={`text-sm mt-1 ${a.text}`}>{st.trainingstag}s</p>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

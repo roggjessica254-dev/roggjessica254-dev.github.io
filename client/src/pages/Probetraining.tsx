@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import SEOHead from "@/components/SEOHead";
 import { FadeIn, SectionHeading, MediaPlaceholder } from "@/components/SectionComponents";
 import { Phone, CheckCircle, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { probetraining, terminPaare as ladeTerminPaare } from "@/lib/content";
+import { standorte, standortById, terminPaare as ladeTerminPaare, meta } from "@/lib/content";
+import { zeitText, istGeplant } from "@shared/standorte.js";
 
 const FORM_ENDPOINT = import.meta.env.VITE_FORM_ENDPOINT as string | undefined;
 
@@ -37,15 +38,22 @@ export default function Probetraining() {
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   );
 
-  const standortDaten = probetraining.standorte.find(st => st.name === formData.standort);
-  const kursDaten = standortDaten?.kurse.find(k => k.name === formData.kurs);
+  // Standort vorauswählen, wenn man von einer Standortseite kommt (?standort=leutkirch)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("standort");
+    if (id && standortById(id)) setFormData(f => (f.standort ? f : { ...f, standort: id }));
+  }, []);
 
-  // Verfügbare Kurse basierend auf Standort
-  const getAvailableKurse = () => (standortDaten?.kurse ?? []).map(k => k.name);
+  // Standort und Trainingsgruppe über ihre festen Kennungen (Pages CMS: „Standorte & Trainingsgruppen“)
+  const standortDaten = standortById(formData.standort);
+  const kursDaten = standortDaten?.gruppen.find(g => g.id === formData.kurs);
+  const interesse = istGeplant(standortDaten); // geplanter Standort → unverbindliche Interessentenanmeldung
 
-  // Trainingszeit basierend auf Standort und Kurs
-  const getTrainingszeit = () =>
-    kursDaten?.zeit ? [standortDaten?.trainingstag, kursDaten.zeit].filter(Boolean).join(", ") : null;
+  // Verfügbare Gruppen des gewählten Standorts
+  const getAvailableKurse = () => standortDaten?.gruppen ?? [];
+
+  // Trainingszeit basierend auf Standort und Gruppe
+  const getTrainingszeit = () => (kursDaten ? `${standortDaten?.trainingstag}, ${zeitText(kursDaten)}` : null);
 
   // Probetermine des Standorts (gelten für alle Kurse); Folgetermin = 7 Tage später
   const getAvailableTerminPaare = () => (formData.standort ? ladeTerminPaare(formData.standort) : []);
@@ -56,7 +64,7 @@ export default function Probetraining() {
   };
 
   // Kurs voll -> Warteliste
-  const isKursVoll = () => !!kursDaten?.voll;
+  const isKursVoll = () => !interesse && !!kursDaten?.voll;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +102,7 @@ export default function Probetraining() {
       return;
     }
     // Nur Termin-Pflichtfeld wenn Kurs NICHT voll
-    if (!isKursVoll() && !formData.erstesProbetraining) {
+    if (!interesse && !isKursVoll() && !formData.erstesProbetraining) {
       toast.error("Bitte wählen Sie einen Wunschtermin für das 1. Probetraining.");
       return;
     }
@@ -114,6 +122,7 @@ export default function Probetraining() {
 
     setSubmitting(true);
     const voll = isKursVoll();
+    const art = interesse ? "interesse" : voll ? "warteliste" : "probetraining";
     const antwortMap: Record<string, string> = { ja: "Ja", nein: "Nein", vielleicht: "Vielleicht" };
 
     try {
@@ -122,7 +131,7 @@ export default function Probetraining() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           buchungsId,
-          art: voll ? "warteliste" : "probetraining",
+          art,
           vorname: formData.vorname.trim(),
           nachname: formData.nachname.trim(),
           alter: formData.alter.trim(),
@@ -132,7 +141,7 @@ export default function Probetraining() {
           erreichbarkeit: formData.erreichbarkeit,
           standort: formData.standort,
           kurs: formData.kurs,
-          erstesProbetraining: voll ? "" : formData.erstesProbetraining, // ISO-Datum des Einstiegs
+          erstesProbetraining: art === "probetraining" ? formData.erstesProbetraining : "", // ISO-Datum des Einstiegs
           alternativeTrainingszeit: voll && formData.zweiteTrainingszeit ? antwortMap[formData.zweiteTrainingszeit] : "",
           nachricht: formData.nachricht.trim(),
           website: honeypot,
@@ -142,7 +151,7 @@ export default function Probetraining() {
       if (!res.ok || !result.ok) {
         throw new Error(result.error || "Fehler beim Senden. Bitte versuche es erneut.");
       }
-      navigate(voll ? "/danke?warteliste=1" : "/danke");
+      navigate(art === "probetraining" ? "/danke" : `/danke?art=${art}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Fehler beim Senden. Bitte versuche es erneut.");
       setSubmitting(false);
@@ -155,7 +164,7 @@ export default function Probetraining() {
 
   return (
     <div className="min-h-screen">
-      <SEOHead title="Kostenloses Probetraining – Jessi's Taekwondoschule" description="Jetzt kostenloses Probetraining sichern! Taekwondo in Heimenkirch und Kißlegg. Einfach anmelden, vorbeikommen und mitmachen. Unverbindlich!" />
+      <SEOHead title={meta("/probetraining").title} description={meta("/probetraining").description} />
       
       {/* Hero */}
       <section className="relative py-32 overflow-hidden">
@@ -190,7 +199,7 @@ export default function Probetraining() {
                   <svg className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <p className="text-amber-800 text-sm font-medium">Das Probetraining ist ausschließlich nach vorheriger Terminvereinbarung möglich. Wähle deinen Wunschtermin direkt im Formular.</p>
                 </div>
-                <h2 className="text-2xl font-heading font-bold text-gray-900 mb-6">Probetraining anfragen</h2>
+                <h2 className="text-2xl font-heading font-bold text-gray-900 mb-6">{interesse ? "Unverbindlich vormerken" : "Probetraining buchen"}</h2>
                 <p className="-mt-3 mb-6 text-sm leading-relaxed text-gray-600">Felder mit <span aria-hidden="true">*</span> sind erforderlich, damit wir deine Anfrage bearbeiten, einen Termin abstimmen und dir antworten können. Angaben ohne Sternchen sind freiwillig.</p>
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -285,8 +294,10 @@ export default function Probetraining() {
                       className="w-full px-4 py-3 bg-white border border-gray-300 rounded-md text-gray-900 focus:border-tkd-cyan focus:ring-1 focus:ring-tkd-cyan outline-none transition-colors"
                     >
                       <option value="">Bitte wählen</option>
-                      {probetraining.standorte.map((st) => (
-                        <option key={st.name} value={st.name}>{st.name}</option>
+                      {standorte.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          {st.name}{istGeplant(st) ? ` (neu – Eröffnung ${st.eroeffnung_text})` : ""}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -294,7 +305,7 @@ export default function Probetraining() {
                   {/* Kurs */}
                   {formData.standort && (
                     <div>
-                      <label className="block text-sm text-gray-700 mb-1.5 font-medium">Wähle deinen Kurs *</label>
+                      <label className="block text-sm text-gray-700 mb-1.5 font-medium">Wähle deine Trainingsgruppe *</label>
                       <select
                         required
                         value={formData.kurs}
@@ -311,10 +322,25 @@ export default function Probetraining() {
                         className="w-full px-4 py-3 bg-white border border-gray-300 rounded-md text-gray-900 focus:border-tkd-cyan focus:ring-1 focus:ring-tkd-cyan outline-none transition-colors"
                       >
                         <option value="">Bitte wählen</option>
-                        {getAvailableKurse().map((kurs) => (
-                          <option key={kurs} value={kurs}>{kurs}</option>
+                        {getAvailableKurse().map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name} · {zeitText(g)}{g.voll && !interesse ? " (voll – Warteliste)" : ""}
+                          </option>
                         ))}
                       </select>
+                      <p className="text-xs text-gray-500 mt-1.5">Die Altersangaben dienen als Orientierung. Nach Rücksprache kann auch eine andere Gruppe infrage kommen.</p>
+                    </div>
+                  )}
+
+                  {/* Geplanter Standort: unverbindliche Interessentenanmeldung statt Buchung */}
+                  {interesse && standortDaten && (
+                    <div className="rounded-xl border-2 border-tkd-cyan/40 bg-tkd-cyan/10 p-5">
+                      <p className="font-heading font-bold text-gray-900">
+                        {standortDaten.name} eröffnet voraussichtlich {standortDaten.eroeffnung_text}.
+                      </p>
+                      <p className="text-sm text-gray-700 mt-1 leading-relaxed">
+                        Der genaue Eröffnungstermin steht noch nicht fest. Mit diesem Formular meldest du dich <strong>unverbindlich als Interessent</strong> an – es wird noch kein Probetraining gebucht. Wir melden uns, sobald Termine feststehen.
+                      </p>
                     </div>
                   )}
 
@@ -385,7 +411,7 @@ export default function Probetraining() {
                   )}
 
                   {/* Termin-Auswahl – nur wenn Kurs nicht voll ist */}
-                  {formData.kurs && !kursVoll && (
+                  {formData.kurs && !kursVoll && !interesse && (
                     <div>
                       <label className="block text-sm text-gray-700 mb-1.5 font-medium">1. Probetraining – Wunschtermin wählen *</label>
                       <select
@@ -403,7 +429,9 @@ export default function Probetraining() {
                       >
                         <option value="">Bitte wählen</option>
                         {terminPaare.map((paar, idx) => (
-                          <option key={idx} value={paar.key}>{paar.erstes}{paar.hinweis ? ` – ${paar.hinweis}` : ""}</option>
+                          <option key={idx} value={paar.key}>
+                            {paar.erstes}{paar.hinweis ? ` – ${paar.hinweis}` : ""} (2. Termin: {paar.zweites}{paar.ersatz ? ", Ersatztermin" : ""})
+                          </option>
                         ))}
                       </select>
                       {terminPaare.length === 0 && (
@@ -413,7 +441,7 @@ export default function Probetraining() {
                   )}
 
                   {/* 2. Probetraining - nur sichtbar wenn 1. Probetraining ausgewählt und Kurs nicht voll */}
-                  {formData.erstesProbetraining && !kursVoll && (
+                  {formData.erstesProbetraining && !kursVoll && !interesse && (
                     <div>
                       <label className="block text-sm text-gray-700 mb-1.5 font-medium">2. Probetraining – Folgetermin</label>
                       <div className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-md text-gray-700 text-sm">
@@ -441,7 +469,7 @@ export default function Probetraining() {
                             value={option}
                             checked={formData.erreichbarkeit === option}
                             onChange={(e) => setFormData({ ...formData, erreichbarkeit: e.target.value })}
-                            className="w-4 h-4 accent-[#00C5D9]"
+                            className="w-4 h-4 accent-tkd-cyan"
                           />
                           <span className="text-gray-700 text-sm">{option}</span>
                         </label>
@@ -474,7 +502,7 @@ export default function Probetraining() {
                       required
                       checked={formData.privacyAccepted}
                       onChange={(e) => setFormData({ ...formData, privacyAccepted: e.target.checked })}
-                      className="mt-1 w-4 h-4 accent-[#00C5D9] cursor-pointer"
+                      className="mt-1 w-4 h-4 accent-tkd-cyan cursor-pointer"
                     />
                     <label htmlFor="privacy" className="text-xs text-gray-500 leading-relaxed cursor-pointer">
                       Ich habe die <a href="/datenschutz" target="_blank" rel="noopener noreferrer" className="text-tkd-cyan hover:underline">Datenschutzerklärung</a> gelesen. Die mit <span aria-hidden="true">*</span> gekennzeichneten Angaben werden benötigt, um meine Probetraining-Anfrage zu bearbeiten. Bei vollen Kursen gilt die Einwilligung für die Warteliste nur, wenn ich diese oben ausdrücklich auswähle. *
@@ -484,9 +512,9 @@ export default function Probetraining() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3.5 bg-[#2563EB] text-white font-heading font-bold rounded-md hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
+                    className="w-full py-3.5 bg-tkd-cyan text-tkd-navy font-heading font-bold rounded-md hover:opacity-90 transition-colors disabled:opacity-50"
                   >
-                    {submitting ? "Wird gesendet..." : kursVoll ? "Auf die Warteliste eintragen" : "Probetraining anfragen"}
+                    {submitting ? "Wird gesendet..." : interesse ? "Unverbindlich anmelden" : kursVoll ? "Auf die Warteliste eintragen" : "Beide Probetrainings buchen"}
                   </button>
                 </form>
 
@@ -511,14 +539,14 @@ export default function Probetraining() {
                   <div className="space-y-5">
                     {[
                       { step: "1", title: "Anmeldung", desc: "Fülle das Probetraining-Formular aus und wähle deinen Wunschtermin direkt. Bei Fragen melden wir uns bei dir." },
-                      { step: "2", title: "Terminvereinbarung", desc: "Du wählst deinen Wunschtermin direkt im Formular. Dein Termin ist damit verbindlich reserviert." },
+                      { step: "2", title: "Termine", desc: "Du wählst den Termin für dein erstes Probetraining. Das zweite Probetraining eine Woche später wird automatisch mitgebucht. Beide Termine bekommst du per E-Mail bestätigt." },
                       { step: "3", title: "Vorbereitung", desc: "Bringen Sie Sportkleidung und etwas zu trinken mit. Einen Anzug brauchen Sie noch nicht." },
                       { step: "4", title: "Training", desc: "Ihr Kind trainiert eine komplette Einheit mit und kann alles ausprobieren. Sie dürfen gerne zuschauen." },
                       { step: "5", title: "Nach dem Probetraining", desc: "Nach dem ersten Probetraining erfolgt eine kurze persönliche Besprechung mit dem Trainer. Dabei wird besprochen, wie das Training gefallen hat und offene Fragen werden geklärt. Ein zweites Probetraining ist möglich, bevor eine Entscheidung über eine Mitgliedschaft getroffen werden muss." },
                     ].map((item, i) => (
                       <div key={i} className="flex gap-4 items-start">
-                        <div className="w-10 h-10 bg-[#00C5D9]/10 border border-[#00C5D9]/30 rounded-full flex items-center justify-center shrink-0">
-                          <span className="text-[#00C5D9] font-heading font-bold text-sm">{item.step}</span>
+                        <div className="w-10 h-10 bg-tkd-cyan/10 border border-tkd-cyan/30 rounded-full flex items-center justify-center shrink-0">
+                          <span className="text-tkd-cyan font-heading font-bold text-sm">{item.step}</span>
                         </div>
                         <div>
                           <h3 className="text-base font-heading font-bold text-gray-900">{item.title}</h3>
@@ -538,15 +566,15 @@ export default function Probetraining() {
                       "Gute Laune und Neugier",
                     ].map((item, i) => (
                       <div key={i} className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-[#00C5D9] shrink-0" />
+                        <CheckCircle className="w-4 h-4 text-tkd-cyan shrink-0" />
                         <span className="text-gray-700 text-sm">{item}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-6 border border-[#00C5D9]/20 shadow-sm">
-                  <p className="text-[#00C5D9] font-heading font-bold text-lg mb-2">100% kostenlos & unverbindlich</p>
+                <div className="bg-white rounded-lg p-6 border border-tkd-cyan/20 shadow-sm">
+                  <p className="text-tkd-cyan font-heading font-bold text-lg mb-2">100% kostenlos & unverbindlich</p>
                   <p className="text-gray-700 text-sm">
                     Das Probetraining ist komplett kostenlos. Es gibt keine versteckten Kosten und keine Verpflichtung. Ihr Kind entscheidet selbst, ob es weitermachen möchte.
                   </p>

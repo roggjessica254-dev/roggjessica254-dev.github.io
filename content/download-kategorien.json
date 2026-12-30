@@ -1,0 +1,22 @@
+[
+  {
+    "id": "zeltlager",
+    "name": "Zeltlager",
+    "beschreibung": ""
+  },
+  {
+    "id": "erste-hilfe",
+    "name": "Erste-Hilfe-Kurse",
+    "beschreibung": ""
+  },
+  {
+    "id": "jahresplaner",
+    "name": "Jahresplaner",
+    "beschreibung": ""
+  },
+  {
+    "id": "lehrgaenge",
+    "name": "Lehrgänge",
+    "beschreibung": ""
+  }
+]

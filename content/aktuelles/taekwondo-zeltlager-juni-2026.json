@@ -24,5 +24,8 @@
       "ausschnitt": "center 50%"
     }
   ],
-  "youtube": []
+  "youtube": [],
+  "standort": "alle",
+  "entwurf": false,
+  "archiviert": false
 }

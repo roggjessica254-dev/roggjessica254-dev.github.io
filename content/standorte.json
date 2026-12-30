@@ -1,0 +1,189 @@
+{
+  "altershinweis": "Die Altersangaben dienen als Orientierung. Je nach Entwicklungsstand, Vorerfahrung und individuellen Fähigkeiten kann nach Rücksprache auch eine andere Trainingsgruppe infrage kommen.",
+  "standorte": [
+    {
+      "id": "heimenkirch",
+      "name": "Heimenkirch",
+      "status": "aktiv",
+      "eroeffnung_text": "",
+      "bundesland": "Bayern",
+      "trainingsort": "Turnhalle Heimenkirch",
+      "strasse": "Lindauer Straße 20",
+      "plz": "88178",
+      "ort": "Heimenkirch",
+      "trainingstag": "Donnerstag",
+      "kurzbeschreibung": "Trainiert wird in der Turnhalle Heimenkirch – jeden Donnerstag.",
+      "beschreibung": "",
+      "vor_ort": [
+        "Parkplätze direkt vor der Turnhalle",
+        "Duschen und Umkleiden vorhanden",
+        "Kein barrierefreier Zugang"
+      ],
+      "einstiegstermine": [
+        {
+          "datum": "2027-01-07",
+          "ersatz_zweiter_termin": "",
+          "hinweis": ""
+        },
+        {
+          "datum": "2027-01-21",
+          "ersatz_zweiter_termin": "",
+          "hinweis": ""
+        }
+      ],
+      "gruppen": [
+        {
+          "id": "hk-kinder-6-9",
+          "nr": "01",
+          "name": "Kinder 6 bis 9 Jahre",
+          "alter_von": 6,
+          "alter_bis": 9,
+          "beginn": "17:00",
+          "ende": "18:00",
+          "bereiche": [
+            "kinder"
+          ],
+          "voll": false,
+          "pdf": ""
+        },
+        {
+          "id": "hk-kinder-jugend-10-16",
+          "nr": "02",
+          "name": "Kinder und Jugendliche 10 bis 16 Jahre",
+          "alter_von": 10,
+          "alter_bis": 16,
+          "beginn": "18:00",
+          "ende": "19:00",
+          "bereiche": [
+            "kinder",
+            "jugendliche"
+          ],
+          "voll": false,
+          "pdf": ""
+        }
+      ]
+    },
+    {
+      "id": "kisslegg",
+      "name": "Kißlegg",
+      "status": "aktiv",
+      "eroeffnung_text": "",
+      "bundesland": "Baden-Württemberg",
+      "trainingsort": "Elements",
+      "strasse": "Eugen-Bolz-Straße 26",
+      "plz": "88353",
+      "ort": "Kißlegg",
+      "trainingstag": "Freitag",
+      "kurzbeschreibung": "Trainiert wird in den Kursräumen von Elements – jeden Freitag.",
+      "beschreibung": "",
+      "vor_ort": [
+        "Parkplätze direkt vor dem Gebäude",
+        "Umkleiden vorhanden"
+      ],
+      "einstiegstermine": [
+        {
+          "datum": "2027-01-08",
+          "ersatz_zweiter_termin": "",
+          "hinweis": ""
+        },
+        {
+          "datum": "2027-01-22",
+          "ersatz_zweiter_termin": "",
+          "hinweis": ""
+        }
+      ],
+      "gruppen": [
+        {
+          "id": "kl-kinder-6-9",
+          "nr": "03",
+          "name": "Kinder 6 bis 9 Jahre",
+          "alter_von": 6,
+          "alter_bis": 9,
+          "beginn": "15:30",
+          "ende": "16:30",
+          "bereiche": [
+            "kinder"
+          ],
+          "voll": false,
+          "pdf": ""
+        },
+        {
+          "id": "kl-kinder-10-14",
+          "nr": "04",
+          "name": "Kinder 10 bis 14 Jahre",
+          "alter_von": 10,
+          "alter_bis": 14,
+          "beginn": "16:30",
+          "ende": "17:30",
+          "bereiche": [
+            "kinder"
+          ],
+          "voll": true,
+          "pdf": ""
+        },
+        {
+          "id": "kl-jugend-erwachsene-15",
+          "nr": "05",
+          "name": "Jugendliche und Erwachsene ab 15 Jahren",
+          "alter_von": 15,
+          "alter_bis": null,
+          "beginn": "17:45",
+          "ende": "18:45",
+          "bereiche": [
+            "jugendliche",
+            "erwachsene"
+          ],
+          "voll": false,
+          "pdf": ""
+        }
+      ]
+    },
+    {
+      "id": "leutkirch",
+      "name": "Leutkirch",
+      "status": "geplant",
+      "eroeffnung_text": "Mitte Februar 2027",
+      "bundesland": "Baden-Württemberg",
+      "trainingsort": "PEAKS fitness & wellness",
+      "strasse": "Memminger Straße 68",
+      "plz": "88299",
+      "ort": "Leutkirch im Allgäu",
+      "trainingstag": "Dienstag",
+      "kurzbeschreibung": "Neuer Standort im PEAKS fitness & wellness – Training jeden Dienstag. Eröffnung geplant für Mitte Februar 2027.",
+      "beschreibung": "In Leutkirch im Allgäu bieten wir Taekwondo für Kinder ab fünf Jahren sowie für Kinder und Jugendliche in zwei Trainingsgruppen an.\n\nZur Eröffnung ist eine Vorführung geplant. Den genauen Termin geben wir rechtzeitig bekannt.\n\nNach der Eröffnung ist ein Probetraining möglich. Anschließend ist der Einstieg ins reguläre Training möglich.\n\nDu möchtest informiert werden, sobald der Eröffnungstermin feststeht? Dann melde dich unverbindlich als Interessent an.",
+      "vor_ort": [],
+      "einstiegstermine": [],
+      "gruppen": [
+        {
+          "id": "lk-kinder-5-9",
+          "nr": "06",
+          "name": "Kinder 5 bis 9 Jahre",
+          "alter_von": 5,
+          "alter_bis": 9,
+          "beginn": "16:00",
+          "ende": "17:00",
+          "bereiche": [
+            "kinder"
+          ],
+          "voll": false,
+          "pdf": ""
+        },
+        {
+          "id": "lk-kinder-jugend-10-16",
+          "nr": "07",
+          "name": "Kinder und Jugendliche 10 bis 16 Jahre",
+          "alter_von": 10,
+          "alter_bis": 16,
+          "beginn": "17:00",
+          "ende": "18:00",
+          "bereiche": [
+            "kinder",
+            "jugendliche"
+          ],
+          "voll": false,
+          "pdf": ""
+        }
+      ]
+    }
+  ]
+}

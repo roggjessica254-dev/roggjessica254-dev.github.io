@@ -1,4 +1,19 @@
 import SEOHead from "@/components/SEOHead";
+import { TrainingszeitenBlock } from "@/components/Standorte";
+import { meta, standorte } from "@/lib/content";
+import { mindestalter, gruppenNachBereich, alterText } from "@shared/standorte.js";
+
+// Altersgruppen der Kinderseite – automatisch aus Pages CMS („Standorte & Trainingsgruppen“)
+type G = { alter_von: number; alter_bis: number | null; name: string };
+const KINDER = gruppenNachBereich({ standorte }, "kinder") as { standort: { name: string }; gruppen: G[] }[];
+function altersband(jung: boolean) {
+  const zeilen = KINDER.flatMap(x => x.gruppen.filter(g => (Number(g.alter_von) < 10) === jung).map(g => ({ ort: x.standort.name, g })));
+  const von = Math.min(...zeilen.map(z => Number(z.g.alter_von)));
+  const bis = Math.max(...zeilen.map(z => Number(z.g.alter_bis) || 0));
+  return { titel: `${von}–${bis} Jahre`, detail: zeilen.map(z => `${z.ort}: ${alterText(z.g)}`).join(" · ") };
+}
+const JUNG = altersband(true);
+const ALT = altersband(false);
 import { FadeIn, CTAButton, SectionHeading } from "@/components/SectionComponents";
 import { IMAGES } from "@/lib/images";
 import { Shield, Zap, Award, BookOpen, Target, Users, CheckCircle, Star } from "lucide-react";
@@ -6,10 +21,7 @@ import { Shield, Zap, Award, BookOpen, Target, Users, CheckCircle, Star } from "
 export default function KinderTaekwondo() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Kinder Taekwondo (6–14 Jahre) – Jessi's Taekwondoschule"
-        description="Taekwondo für Kinder von 6 bis 14 Jahren in zwei Altersgruppen. Selbstbehauptung, Technik, Disziplin und das Gürtelsystem als Motivation. Heimenkirch & Kißlegg. Jetzt Probetraining!"
-      />
+      <SEOHead title={meta("/kinder-taekwondo").title} description={meta("/kinder-taekwondo").description} />
 
       {/* Hero */}
       <section className="relative min-h-[60vh] flex items-center overflow-hidden">
@@ -20,7 +32,7 @@ export default function KinderTaekwondo() {
         <div className="container relative z-10 pt-28 pb-16">
           <FadeIn>
             <span className="inline-block px-4 py-1.5 bg-[#FF6B6B]/20 border border-[#FF6B6B]/30 text-[#FF6B6B] text-sm font-semibold rounded-full mb-4">
-              6–14 Jahre
+              Ab {mindestalter({ standorte }, "kinder")} Jahren
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-heading font-extrabold text-white leading-tight">
               Kinder <span className="text-[#FF6B6B]">Taekwondo</span>
@@ -40,7 +52,7 @@ export default function KinderTaekwondo() {
         <div className="container">
           <FadeIn>
             <SectionHeading
-              title="Zwei Altersgruppen, ein Ziel"
+              title="Altersgerechte Gruppen, ein Ziel"
               subtitle="Altersgerechtes Training für jede Entwicklungsstufe"
             />
           </FadeIn>
@@ -48,9 +60,10 @@ export default function KinderTaekwondo() {
             <FadeIn delay={0.1}>
               <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm h-full">
                 <div className="inline-block px-3 py-1 bg-[#FF6B6B]/10 text-[#FF6B6B] text-sm font-bold rounded-full mb-4">
-                  Kindergruppe 1
+                  Jüngere Kinder
                 </div>
-                <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">6–9 Jahre</h3>
+                <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">{JUNG.titel}</h3>
+                <p className="text-sm text-gray-500 -mt-1 mb-3">{JUNG.detail}</p>
                 <p className="text-gray-600 leading-relaxed mb-6">
                   In dieser Gruppe steht spielerisches Lernen im Vordergrund. Die Kinder entwickeln Koordination, Gleichgewicht und erste Techniken in einem kindgerechten Rahmen.
                 </p>
@@ -67,9 +80,10 @@ export default function KinderTaekwondo() {
             <FadeIn delay={0.2}>
               <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm h-full">
                 <div className="inline-block px-3 py-1 bg-tkd-cyan/10 text-tkd-cyan text-sm font-bold rounded-full mb-4">
-                  Kindergruppe 2
+                  Ältere Kinder & Jugendliche
                 </div>
-                <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">10–14 Jahre</h3>
+                <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">{ALT.titel}</h3>
+                <p className="text-sm text-gray-500 -mt-1 mb-3">{ALT.detail}</p>
                 <p className="text-gray-600 leading-relaxed mb-6">
                   Ältere Kinder trainieren intensiver und lernen komplexere Techniken. Wettkampfvorbereitung und Selbstbehauptung rücken stärker in den Fokus.
                 </p>
@@ -147,60 +161,8 @@ export default function KinderTaekwondo() {
         </div>
       </section>
 
-      {/* Trainingszeiten */}
-      <section className="py-20 lg:py-28" style={{ backgroundColor: "#E8F2F0" }}>
-        <div className="container">
-          <FadeIn>
-            <SectionHeading title="Trainingszeiten" subtitle="Wöchentliches Training an zwei Standorten" />
-          </FadeIn>
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {/* Heimenkirch */}
-            <FadeIn delay={0.1}>
-              <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm">
-                <h3 className="text-2xl font-heading font-bold text-[#FF6B6B] mb-6">Heimenkirch</h3>
-                <p className="text-gray-500 text-sm mb-6">Turnhalle Heimenkirch</p>
-                <div className="space-y-4">
-                  <div className="border-b border-gray-100 pb-4">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kindergruppe 1 · 6–9 Jahre</p>
-                    <p className="text-xl font-heading font-bold text-gray-900">Donnerstag</p>
-                    <p className="text-[#FF6B6B] font-semibold">17:00 – 18:00 Uhr</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kindergruppe 2 · 10–14 Jahre</p>
-                    <p className="text-xl font-heading font-bold text-gray-900">Donnerstag</p>
-                    <p className="text-[#FF6B6B] font-semibold">18:00 – 19:00 Uhr</p>
-                  </div>
-                </div>
-              </div>
-            </FadeIn>
-            {/* Kißlegg */}
-            <FadeIn delay={0.2}>
-              <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm">
-                <h3 className="text-2xl font-heading font-bold text-[#FF6B6B] mb-6">Kißlegg</h3>
-                <p className="text-gray-500 text-sm mb-6">Kursräume von Elements</p>
-                <div className="space-y-4">
-                  <div className="border-b border-gray-100 pb-4">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kindergruppe 1 · 6–9 Jahre</p>
-                    <p className="text-xl font-heading font-bold text-gray-900">Freitag</p>
-                    <p className="text-[#FF6B6B] font-semibold">15:30 – 16:30 Uhr</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kindergruppe 2 · 10–14 Jahre</p>
-                    <p className="text-xl font-heading font-bold text-gray-900">Freitag</p>
-                    <p className="text-[#FF6B6B] font-semibold">16:30 – 17:30 Uhr</p>
-                    <p className="text-xs text-orange-600 font-semibold mt-1">⚠ Kurs aktuell voll. Warteliste möglich.</p>
-                  </div>
-                </div>
-              </div>
-            </FadeIn>
-          </div>
-          <FadeIn delay={0.3}>
-            <div className="text-center mt-10">
-              <CTAButton>Probetraining vereinbaren</CTAButton>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      {/* Trainingszeiten – automatisch aus Pages CMS („Standorte & Trainingsgruppen“) */}
+      <TrainingszeitenBlock bereich="kinder" hintergrund="#E8F2F0" />
 
       {/* Trainingsansatz */}
       <section className="py-20 lg:py-28" style={{ backgroundColor: "#F1F7F6" }}>

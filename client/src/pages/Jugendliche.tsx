@@ -1,4 +1,7 @@
 import SEOHead from "@/components/SEOHead";
+import { TrainingszeitenBlock } from "@/components/Standorte";
+import { meta, standorte } from "@/lib/content";
+import { mindestalter } from "@shared/standorte.js";
 import { FadeIn, CTAButton, SectionHeading } from "@/components/SectionComponents";
 import { IMAGES } from "@/lib/images";
 import { Zap, Heart, Users, Award, Target, Shield } from "lucide-react";
@@ -6,10 +9,7 @@ import { Zap, Heart, Users, Award, Target, Shield } from "lucide-react";
 export default function Jugendliche() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Taekwondo für Jugendliche ab 15 Jahren – Jessi's Taekwondoschule"
-        description="Taekwondo für Jugendliche ab 15 Jahren. Fitness, Selbstverteidigung, mentale Stärke und Teamgeist. Heimenkirch & Kißlegg. Jetzt Probetraining!"
-      />
+      <SEOHead title={meta("/jugendliche").title} description={meta("/jugendliche").description} />
 
       {/* Hero */}
       <section className="relative min-h-[60vh] flex items-center overflow-hidden">
@@ -20,7 +20,7 @@ export default function Jugendliche() {
         <div className="container relative z-10 pt-28 pb-16">
           <FadeIn>
             <span className="inline-block px-4 py-1.5 bg-tkd-cyan/10 border border-tkd-cyan/30 text-tkd-cyan text-sm font-semibold rounded-full mb-4">
-              Ab 15 Jahren
+              Ab {mindestalter({ standorte }, "jugendliche")} Jahren
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-heading font-extrabold text-white leading-tight">
               Taekwondo für <span className="text-tkd-cyan">Jugendliche</span>
@@ -95,44 +95,8 @@ export default function Jugendliche() {
         </div>
       </section>
 
-      {/* Trainingszeiten */}
-      <section className="py-20 lg:py-28" style={{ backgroundColor: "#F1F7F6" }}>
-        <div className="container">
-          <FadeIn>
-            <SectionHeading title="Trainingszeiten" subtitle="Wöchentliches Training an zwei Standorten" />
-          </FadeIn>
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            <FadeIn delay={0.1}>
-              <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm">
-                <h3 className="text-2xl font-heading font-bold text-tkd-cyan mb-6">Heimenkirch</h3>
-                <p className="text-gray-500 text-sm mb-6">Turnhalle Heimenkirch</p>
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kindergruppe 2 & Jugendgruppe · 10–14 / ab 15 Jahren</p>
-                  <p className="text-xl font-heading font-bold text-gray-900">Donnerstag</p>
-                  <p className="text-tkd-cyan font-semibold">18:00 – 19:00 Uhr</p>
-                  <p className="text-gray-500 text-sm mt-2">Jugendliche trainieren gemeinsam mit der Kindergruppe 2.</p>
-                </div>
-              </div>
-            </FadeIn>
-            <FadeIn delay={0.2}>
-              <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm">
-                <h3 className="text-2xl font-heading font-bold text-tkd-cyan mb-6">Kißlegg</h3>
-                <p className="text-gray-500 text-sm mb-6">Kursräume von Elements</p>
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Jugendliche & Erwachsene · ab 15 Jahren</p>
-                  <p className="text-xl font-heading font-bold text-gray-900">Freitag</p>
-                  <p className="text-tkd-cyan font-semibold">17:45 – 18:45 Uhr</p>
-                </div>
-              </div>
-            </FadeIn>
-          </div>
-          <FadeIn delay={0.3}>
-            <div className="text-center mt-10">
-              <CTAButton>Probetraining vereinbaren</CTAButton>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      {/* Trainingszeiten – automatisch aus Pages CMS („Standorte & Trainingsgruppen“) */}
+      <TrainingszeitenBlock bereich="jugendliche" hintergrund="#F1F7F6" />
 
       {/* CTA */}
       <section className="py-20 lg:py-28" style={{ backgroundColor: "#E8F2F0" }}>

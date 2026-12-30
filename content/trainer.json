@@ -1,0 +1,68 @@
+{
+  "trainer": [
+    {
+      "name": "Jessica Rogg",
+      "untertitel": "Inhaberin | 4. DAN Taekwondo | Physiotherapeutin",
+      "bild": "/files/christian-jessica-rogg-dan_2b954ad7.jpg",
+      "bild_alt": "Jessica Rogg mit Christian Rogg nach ihrer DAN-Prüfung",
+      "bild_ausschnitt": "",
+      "text": "Jessica Rogg ist Gründerin und Inhaberin von Jessi's Taekwondoschule. Sie blickt auf über 10 Jahre aktiven Leistungssport auf Turnieren zurück und war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU).\n\nAls erfahrene Trainerin verbindet sie leistungsorientiertes Training mit moderner Trainingslehre und ihrem Fachwissen als Physiotherapeutin. Mit dem 4. DAN Taekwondo steht sie für höchste fachliche Kompetenz und eine klare Trainingsphilosophie.",
+      "qualifikationen": [
+        "Trainer-C-Lizenz Taekwondo",
+        "Sportabzeichen-Prüfberechtigung",
+        "Kampfrichterlizenz der Bayerischen Taekwondo Union (BTU)",
+        "Prüferlizenz der Deutschen Taekwondo Union (DTU)"
+      ],
+      "sichtbar": true
+    },
+    {
+      "name": "Christian Rogg",
+      "untertitel": "4. DAN Taekwondo | 1. DAN Allkampf",
+      "bild": "/files/christian-rogg-strand_08aa3f9c.jpg",
+      "bild_alt": "Christian Rogg beim Taekwondo am Strand",
+      "bild_ausschnitt": "center 52%",
+      "text": "Christian Rogg verfügt über mehr als 30 Jahre Trainererfahrung im Taekwondo. Er führte 16 Jahre lang erfolgreich eine eigene Taekwondoschule und coachte zahlreiche Sportler auf nationaler und internationaler Ebene – mit mehrfachen Medaillenerfolgen.\n\nSeine enorme Erfahrung, taktische Kompetenz und sein Blick für individuelle Entwicklung machen ihn zu einer tragenden Säule unseres Trainerteams.",
+      "qualifikationen": [
+        "Trainer-C-Lizenz Taekwondo"
+      ],
+      "sichtbar": true
+    },
+    {
+      "name": "Manuela Rogg",
+      "untertitel": "1. DAN Taekwondo | Kinder- und Jugendtraining",
+      "bild": "",
+      "bild_alt": "",
+      "bild_ausschnitt": "",
+      "text": "Manuela Rogg leitete gemeinsam mit Christian Rogg über 16 Jahre eine eigene Taekwondoschule. Mit über 30 Jahren Trainererfahrung ist sie spezialisiert auf altersgerechtes Kinder- und Jugendtraining.\n\nSie versteht es, Disziplin, Spaß und Wertevermittlung kindgerecht zu verbinden und schafft eine Trainingsatmosphäre, in der sich Kinder sicher und gestärkt entwickeln können.",
+      "qualifikationen": [
+        "Trainerlizenz Taekwondo"
+      ],
+      "sichtbar": true
+    },
+    {
+      "name": "Marcel Rogg",
+      "untertitel": "3. DAN Taekwondo | Leistungssport",
+      "bild": "/files/trainerteam-marcel-joshua_d65db5cc.jpg",
+      "bild_alt": "Trainerteam mit Marcel Rogg und Joshua Lampert",
+      "bild_ausschnitt": "",
+      "text": "Marcel Rogg bringt über 10 Jahre Wettkampferfahrung im Leistungssport mit. Er war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU) und verfügt über umfassende Erfahrung im Turnierbereich.\n\nAls Trainer vermittelt er praxisnahes Wettkampfverständnis, Dynamik und moderne Trainingsmethoden.",
+      "qualifikationen": [
+        "Trainerlizenz Taekwondo"
+      ],
+      "sichtbar": true
+    },
+    {
+      "name": "Joshua Lampert",
+      "untertitel": "4. DAN Taekwondo | Leistungssport",
+      "bild": "/files/trainerteam-marcel-joshua_d65db5cc.jpg",
+      "bild_alt": "Trainerteam mit Marcel Rogg und Joshua Lampert",
+      "bild_ausschnitt": "",
+      "text": "Joshua Lampert verfügt über mehr als 10 Jahre aktive Wettkampferfahrung und war mehrere Jahre Mitglied im Kader der Bayerischen Taekwondo Union (BTU).\n\nMit dem 4. DAN Taekwondo zählt er zu den technisch und taktisch erfahrensten Trainern im Team. Er steht für leistungsorientiertes Training, Präzision und konsequente Weiterentwicklung.",
+      "qualifikationen": [
+        "Prüfberechtigung für das vom DOSB anerkannte Taekwondo-Sportabzeichen",
+        "Prüferlizenz der Deutschen Taekwondo Union (DTU)"
+      ],
+      "sichtbar": true
+    }
+  ]
+}

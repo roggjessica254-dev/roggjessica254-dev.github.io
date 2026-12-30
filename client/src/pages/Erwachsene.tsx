@@ -1,4 +1,6 @@
 import SEOHead from "@/components/SEOHead";
+import { TrainingszeitenBlock } from "@/components/Standorte";
+import { meta } from "@/lib/content";
 import { FadeIn, CTAButton, SectionHeading } from "@/components/SectionComponents";
 import { IMAGES } from "@/lib/images";
 import { Zap, Heart, Users, Award, Brain, Shield } from "lucide-react";
@@ -6,10 +8,7 @@ import { Zap, Heart, Users, Award, Brain, Shield } from "lucide-react";
 export default function Erwachsene() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Taekwondo für Erwachsene – Jessi's Taekwondoschule Kißlegg"
-        description="Taekwondo für Erwachsene ab 18 Jahren in Kißlegg. Fitness, Selbstverteidigung, mentale Stärke und Gemeinschaft. Einstieg jederzeit möglich. Jetzt Probetraining!"
-      />
+      <SEOHead title={meta("/erwachsene").title} description={meta("/erwachsene").description} />
 
       {/* Hero */}
       <section className="relative min-h-[60vh] flex items-center overflow-hidden">
@@ -121,30 +120,8 @@ export default function Erwachsene() {
         </div>
       </section>
 
-      {/* Trainingszeiten */}
-      <section className="py-20 lg:py-28" style={{ backgroundColor: "#E8F2F0" }}>
-        <div className="container">
-          <FadeIn>
-            <SectionHeading title="Trainingszeiten" subtitle="Erwachsenentraining in Kißlegg" />
-          </FadeIn>
-          <div className="max-w-md mx-auto">
-            <FadeIn delay={0.1}>
-              <div className="bg-white rounded-xl p-8 border border-gray-200 shadow-sm text-center">
-                <h3 className="text-2xl font-heading font-bold text-tkd-cyan mb-2">Kißlegg</h3>
-                <p className="text-gray-500 text-sm mb-6">Kursräume von Elements · Eugen-Bolz-Straße 26</p>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Jugendliche & Erwachsene · ab 15 Jahren</p>
-                <p className="text-3xl font-heading font-bold text-gray-900">Freitag</p>
-                <p className="text-tkd-cyan text-xl font-semibold mt-1">17:45 – 18:45 Uhr</p>
-              </div>
-            </FadeIn>
-          </div>
-          <FadeIn delay={0.3}>
-            <div className="text-center mt-10">
-              <CTAButton>Probetraining vereinbaren</CTAButton>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      {/* Trainingszeiten – automatisch aus Pages CMS („Standorte & Trainingsgruppen“) */}
+      <TrainingszeitenBlock bereich="erwachsene" hintergrund="#E8F2F0" />
 
       {/* CTA */}
       <section className="py-20 lg:py-28" style={{ backgroundColor: "#F1F7F6" }}>

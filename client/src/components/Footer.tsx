@@ -1,6 +1,10 @@
 import { Link } from "wouter";
 import { IMAGES } from "@/lib/images";
 import { Phone, Mail } from "lucide-react";
+import { standorte } from "@/lib/content";
+import { pfad, istGeplant, aufzaehlung, mindestalter, standortNamen } from "@shared/standorte.js";
+
+const daten = { standorte };
 
 export default function Footer() {
   return (
@@ -17,7 +21,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-white/60 text-sm leading-relaxed">
-              Taekwondo für Kinder, Jugendliche und Erwachsene in Heimenkirch und Kißlegg im Allgäu.
+              Taekwondo für Kinder, Jugendliche und Erwachsene in {aufzaehlung(standortNamen(daten))} im Allgäu.
               Trainerin: Jessica Rogg, 4. DAN.
             </p>
           </div>
@@ -27,13 +31,13 @@ export default function Footer() {
             <h4 className="font-heading font-bold text-white mb-4">Training</h4>
             <div className="flex flex-col gap-2">
               <Link href="/kinder-taekwondo" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Kinder (6–14 Jahre)
+                Kinder (ab {mindestalter(daten, "kinder")} Jahren)
               </Link>
               <Link href="/jugendliche" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Jugendliche (ab 15 Jahren)
+                Jugendliche
               </Link>
               <Link href="/erwachsene" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Erwachsene (ab 18 Jahren)
+                Erwachsene ({standortNamen(daten, "erwachsene").join(", ")})
               </Link>
               <Link href="/probetraining" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
                 Probetraining
@@ -45,12 +49,12 @@ export default function Footer() {
           <div>
             <h4 className="font-heading font-bold text-white mb-4">Standorte</h4>
             <div className="flex flex-col gap-2">
-              <Link href="/taekwondo-heimenkirch" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Heimenkirch
-              </Link>
-              <Link href="/taekwondo-kisslegg" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Kißlegg
-              </Link>
+              {standorte.map(s => (
+                <Link key={s.id} href={pfad(s)} className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
+                  {s.name}
+                  {istGeplant(s) && <span className="ml-1.5 text-[11px] text-tkd-cyan">neu</span>}
+                </Link>
+              ))}
             </div>
           </div>
 
@@ -62,7 +66,10 @@ export default function Footer() {
                 Mitgliedsbeiträge
               </Link>
               <Link href="/downloads" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
-                Downloads
+                Ferienzeiten & Downloads
+              </Link>
+              <Link href="/lernvideos" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
+                Lernvideos
               </Link>
               <Link href="/faq" className="text-white/60 hover:text-tkd-cyan transition-colors text-sm">
                 FAQ

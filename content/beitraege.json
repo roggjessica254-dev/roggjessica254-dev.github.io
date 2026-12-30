@@ -1,0 +1,45 @@
+{
+  "stufen": [
+    {
+      "name": "Anfänger",
+      "ausbildungsstand": "Bis einschließlich Gelb-Grüngurt (7. Kup)",
+      "regulaer": 39,
+      "tsv": 35,
+      "drittes": 30
+    },
+    {
+      "name": "Fortgeschrittene",
+      "ausbildungsstand": "Ab Grüngurt (6. Kup)",
+      "regulaer": 49,
+      "tsv": 45,
+      "drittes": 40
+    }
+  ],
+  "hinweis_tabelle": "",
+  "flex_abo": {
+    "aktiv": true,
+    "titel": "Flex-Abo",
+    "frage": "Du möchtest zweimal pro Woche trainieren?",
+    "preis": 20,
+    "preis_zusatz": "monatlich zum jeweiligen Mitgliedsbeitrag",
+    "beschreibung": "Mit unserem Flex-Abo kannst du zusätzlich zu deiner regulären Trainingseinheit einmal pro Woche an einem weiteren Standort trainieren.\n\nAufpreis: {preis} monatlich zum jeweiligen Mitgliedsbeitrag.\n\nDer Aufpreis gilt unabhängig von der Beitragsgruppe und dem Ausbildungsstand.",
+    "kennzeichnung": ""
+  },
+  "anmeldegebuehr": {
+    "erstes": {
+      "titel": "Erstes Familienmitglied",
+      "betrag": 80,
+      "enthalten": [
+        "Taekwondo-Anzug",
+        "Theorieheft",
+        "Gürtel",
+        "Organisatorische Aufnahme"
+      ]
+    },
+    "weitere": {
+      "titel": "Ab dem zweiten Familienmitglied",
+      "betrag": 50,
+      "text": ""
+    }
+  }
+}

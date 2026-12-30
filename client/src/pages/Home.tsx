@@ -3,7 +3,16 @@ import SEOHead from "@/components/SEOHead";
 import { FadeIn, CTAButton, SectionHeading, DiagonalDivider, MediaPlaceholder } from "@/components/SectionComponents";
 import { Shield, Brain, Target, Users, Clock, MapPin, Star, ChevronRight, CheckCircle, TrendingUp, Award, Calendar, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { aktuellesPosts } from "./Aktuelles";
+import { aktuellesSichtbar as aktuellesPosts, standorte, meta } from "@/lib/content";
+import { EroeffnungsHinweis, StandortLeiste } from "@/components/Standorte";
+import { aufzaehlung, standortNamen, mindestalter, gruppenNachBereich } from "@shared/standorte.js";
+
+const daten = { standorte };
+const ALLE = aufzaehlung(standortNamen(daten));
+const KINDER_AB = mindestalter(daten, "kinder");
+const KINDER_BIS = Math.max(...gruppenNachBereich(daten, "kinder").flatMap((x: { gruppen: { alter_bis: number | null }[] }) => x.gruppen.map(g => Number(g.alter_bis) || 0)));
+const JUGEND_AB = mindestalter(daten, "jugendliche");
+const ERWACHSENE_ORTE = aufzaehlung(standortNamen(daten, "erwachsene"));
 import { IMAGES } from "@/lib/images";
 
 function AnimatedCounter({ target, label, sublabel, icon: Icon }: { target: number; label: string; sublabel: string; icon: React.ElementType }) {
@@ -54,17 +63,11 @@ function AnimatedCounter({ target, label, sublabel, icon: Icon }: { target: numb
 export default function Home() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Taekwondo Kinder Allgäu – Heimenkirch & Kißlegg"
-        description="Taekwondo für Kinder, Jugendliche und Erwachsene in Heimenkirch & Kißlegg. Kostenloses Probetraining. Jessica Rogg, 4. DAN."
-      />
+      <SEOHead title={meta("/").title} description={meta("/").description} />
       {/* ===== HERO ===== */}
       <section className="relative min-h-[90vh] flex items-center overflow-hidden">
         {/* Background */}
-        <div className="absolute inset-0">
-          <MediaPlaceholder label="Hintergrundbild folgt" className="w-full h-full" />
-          <div className="absolute inset-0 bg-gradient-to-r from-tkd-navy/95 via-tkd-navy/80 to-tkd-navy/50" />
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-br from-tkd-navy via-tkd-navy to-tkd-navy-light" aria-hidden="true" />
 
         <div className="container relative z-10 pt-24 pb-16">
           <div className="grid lg:grid-cols-2 gap-10 items-center">
@@ -82,12 +85,13 @@ export default function Home() {
                 </span>
               </h1>
               <p className="mt-6 text-lg md:text-xl text-white/70 max-w-xl leading-relaxed">
-                Taekwondo in Heimenkirch und Kißlegg, für Kinder ab 6 Jahren, Jugendliche und Erwachsene. Wir fördern Selbstvertrauen, Respekt und Konzentration. Geleitet von Jessica Rogg, 4. DAN und mehrfache Deutsche Meisterin.
+                Taekwondo in {ALLE}, für Kinder, Jugendliche und Erwachsene. Wir fördern Selbstvertrauen, Respekt und Konzentration. Geleitet von Jessica Rogg, 4. DAN und mehrfache Deutsche Meisterin.
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
                 <CTAButton>Kostenloses Probetraining sichern</CTAButton>
                 <CTAButton href="/ueber-uns" variant="outline">Mehr erfahren</CTAButton>
               </div>
+              <StandortLeiste />
             </FadeIn>
 
             <FadeIn delay={0.2} className="mt-2 lg:mt-0">
@@ -116,13 +120,16 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ===== HINWEIS NEUER STANDORT (Pages CMS: Startseite) ===== */}
+      <EroeffnungsHinweis />
+
       {/* ===== QUICK FACTS ===== */}
       <section className="bg-tkd-navy py-6 border-y border-white/5">
         <div className="container">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              { icon: Users, label: "Ab 6 Jahren", desc: "Kinder bis Erwachsene" },
-              { icon: MapPin, label: "2 Standorte", desc: "Heimenkirch & Kißlegg" },
+              { icon: Users, label: `Ab ${KINDER_AB} Jahren`, desc: "Kinder bis Erwachsene" },
+              { icon: MapPin, label: `${standorte.length} Standorte`, desc: ALLE },
               { icon: Clock, label: "Einstieg jederzeit", desc: "Keine Vorkenntnisse nötig" },
               { icon: CheckCircle, label: "Gratis Probetraining", desc: "Unverbindlich testen" },
             ].map((fact, i) => (
@@ -209,7 +216,7 @@ export default function Home() {
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 p-6">
                     <span className="inline-block px-3 py-1 bg-[#FF6B6B]/20 text-[#FF6B6B] text-xs font-semibold rounded-full mb-3">
-                      6–14 Jahre
+                      {KINDER_AB}–{KINDER_BIS} Jahre
                     </span>
                     <h3 className="text-2xl font-heading font-bold text-white mb-2">Kinder Taekwondo</h3>
                     <p className="text-white/80 text-sm mb-3">Technik, Selbstbehauptung und Disziplin mit dem Gürtelsystem.</p>
@@ -231,7 +238,7 @@ export default function Home() {
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 p-6">
                     <span className="inline-block px-3 py-1 bg-tkd-cyan/20 text-tkd-cyan text-xs font-semibold rounded-full mb-3">
-                      Ab 15 Jahren
+                      Ab {JUGEND_AB} Jahren
                     </span>
                     <h3 className="text-xl font-heading font-bold text-white mb-2">Jugendliche</h3>
                     <p className="text-white/80 text-sm mb-3">Wettkampf, Prüfungen und intensive Technikschulung.</p>
@@ -253,7 +260,7 @@ export default function Home() {
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 p-6">
                     <span className="inline-block px-3 py-1 bg-[#FF6B6B]/20 text-[#FF6B6B] text-xs font-semibold rounded-full mb-3">
-                      Ab 18 Jahren
+                      In {ERWACHSENE_ORTE}
                     </span>
                     <h3 className="text-xl font-heading font-bold text-white mb-2">Erwachsene</h3>
                     <p className="text-white/80 text-sm mb-3">Fitness, Selbstverteidigung und Wettkampfsport für Erwachsene.</p>
@@ -282,7 +289,7 @@ export default function Home() {
             {[
               { step: "1", title: "Anmelden", desc: "Füllen Sie das kurze Formular aus und vereinbaren Sie Ihren Wunschtermin." },
               { step: "2", title: "Vorbeikommen", desc: "Bringen Sie Sportkleidung und etwas zu trinken mit. Mehr braucht es nicht." },
-              { step: "3", title: "Mitmachen", desc: "Ihr Kind trainiert eine Stunde kostenlos mit und entscheidet selbst, ob es weitermachen möchte." },
+              { step: "3", title: "Mitmachen", desc: "Ihr Kind trainiert an zwei Terminen kostenlos mit und entscheidet selbst, ob es weitermachen möchte." },
             ].map((item, i) => (
               <FadeIn key={i} delay={i * 0.15}>
                 <div className="text-center">

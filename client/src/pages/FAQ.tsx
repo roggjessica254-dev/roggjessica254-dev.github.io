@@ -2,15 +2,37 @@ import { useState } from "react";
 import SEOHead from "@/components/SEOHead";
 import { FadeIn, CTAButton, SectionHeading } from "@/components/SectionComponents";
 import { ChevronDown } from "lucide-react";
+import { standorte, beitraege, euro, meta } from "@/lib/content";
+import { aufzaehlung, mindestalter, alterText, istGeplant } from "@shared/standorte.js";
+
+// Antworten mit Standorten, Altersgruppen und Beiträgen werden automatisch aus Pages CMS erzeugt.
+const daten = { standorte };
+const anzahlWort = ["keinem", "einem", "zwei", "drei", "vier", "fünf"][standorte.length] ?? String(standorte.length);
+const gruppenText = standorte
+  .map(s => `${s.name}: ${s.gruppen.map(g => alterText(g)).join(", ")}`)
+  .join("; ");
+const kinderAb = mindestalter(daten, "kinder");
+const kinderAbAktiv = mindestalter(daten, "kinder", true);
+const standortText = aufzaehlung(
+  standorte.map(s => `in ${s.name} (${s.trainingsort}, ${s.strasse}) jeden ${s.trainingstag}${istGeplant(s) ? `, Eröffnung geplant ${s.eroeffnung_text}` : ""}`)
+);
+const beitragText =
+  beitraege.stufen
+    .map(st => `${st.name} (${st.ausbildungsstand}): regulär ${euro(st.regulaer)}, TSV Heimenkirch ${euro(st.tsv)}, drittes Familienmitglied ${euro(st.drittes)} monatlich`)
+    .join(". ") +
+  (beitraege.flex_abo.aktiv ? `. Mit dem ${beitraege.flex_abo.titel} kannst du für ${euro(beitraege.flex_abo.preis)} ${beitraege.flex_abo.preis_zusatz} zusätzlich einmal pro Woche an einem weiteren Standort trainieren` : "") +
+  ". Das Probetraining ist in jedem Fall kostenlos und unverbindlich.";
 
 const faqs = [
   {
     q: "Für wen ist Taekwondo geeignet?",
-    a: "Taekwondo ist für alle Altersgruppen geeignet, unabhängig von Geschlecht oder Fitnesslevel. Bei uns trainieren Kinder ab 6 Jahren (Kindergruppe 1: 6 bis 9 Jahre, Kindergruppe 2: 10 bis 14 Jahre) sowie Jugendliche und Erwachsene ab 15 Jahren. Keinerlei Vorkenntnisse sind nötig.",
+    a: `Taekwondo ist für alle Altersgruppen geeignet, unabhängig von Geschlecht oder Fitnesslevel. Unsere Trainingsgruppen: ${gruppenText}. Die Altersangaben dienen als Orientierung. Keinerlei Vorkenntnisse sind nötig.`,
   },
   {
     q: "Wann kann mein Kind anfangen?",
-    a: "Ab 6 Jahren kann Ihr Kind einsteigen. Es gibt keine Altersgrenze nach oben. Ein Einstieg ist jederzeit möglich. Sie müssen nicht auf einen bestimmten Termin warten.",
+    a: kinderAb !== kinderAbAktiv
+      ? `In Heimenkirch und Kißlegg kann Ihr Kind ab ${kinderAbAktiv} Jahren einsteigen, in Leutkirch ab ${kinderAb} Jahren. Es gibt keine Altersgrenze nach oben. Den Einstieg vereinbaren Sie über ein Probetraining.`
+      : `Ab ${kinderAb} Jahren kann Ihr Kind einsteigen. Es gibt keine Altersgrenze nach oben. Den Einstieg vereinbaren Sie über ein Probetraining.`,
   },
   {
     q: "Was muss mein Kind zum Probetraining mitbringen?",
@@ -22,11 +44,11 @@ const faqs = [
   },
   {
     q: "Wie läuft das Probetraining ab?",
-    a: "Das Probetraining ist nur nach vorheriger Buchung über unser Online-Formular möglich. Nach der Buchung erhalten Sie eine Bestätigungs-E-Mail mit allen wichtigen Informationen. Am Trainingstag kommen Sie einfach zur vereinbarten Zeit in die Sporthalle. Ihr Kind trainiert eine komplette Einheit gemeinsam mit der Gruppe. Sie dürfen selbstverständlich zuschauen. Nach dem Training nehmen wir uns gerne Zeit für Ihre Fragen. Das Probetraining ist komplett kostenlos und unverbindlich.",
+    a: "Das Probetraining ist nur nach vorheriger Buchung über unser Online-Formular möglich. Nach der Buchung erhalten Sie eine Bestätigungs-E-Mail mit allen wichtigen Informationen. Gebucht werden immer zwei Probetrainings im Abstand von einer Woche. Kommen Sie einfach zur vereinbarten Zeit zum Training. Ihr Kind trainiert jeweils eine komplette Einheit gemeinsam mit der Gruppe. Sie dürfen selbstverständlich zuschauen. Nach dem Training nehmen wir uns gerne Zeit für Ihre Fragen. Das Probetraining ist komplett kostenlos und unverbindlich.",
   },
   {
     q: "An welchen Standorten wird trainiert?",
-    a: "Wir trainieren an zwei Standorten: In Heimenkirch (Turnhalle, Lindauer Str. 20) jeden Donnerstag und in Kißlegg (Kursräume von Elements, Eugen-Bolz-Str. 26) jeden Freitag.",
+    a: `Wir trainieren an ${anzahlWort} Standorten: ${standortText}.`,
   },
   {
     q: "Ist Taekwondo gefährlich für Kinder?",
@@ -34,7 +56,7 @@ const faqs = [
   },
   {
     q: "Was kostet die Mitgliedschaft?",
-    a: "Der monatliche Beitrag richtet sich nach Ausbildungsstand und Mitgliedschaft. Stufe 1 (Anfänger bis 7. Kup): Regulär 39 Euro, TSV Heimenkirch 35 Euro, 3. Familienmitglied 30 Euro. Stufe 2 (ab 6. Kup, Grüngurt): Regulär 49 Euro, TSV Heimenkirch 45 Euro, 3. Familienmitglied 40 Euro. Das Probetraining ist in jedem Fall kostenlos und unverbindlich.",
+    a: `Der monatliche Beitrag richtet sich nach dem Ausbildungsstand. ${beitragText}`,
   },
 ];
 
@@ -49,7 +71,7 @@ function FAQItem({ q, a }: { q: string; a: string }) {
         <span className={`font-heading font-semibold pr-4 transition-colors ${open ? "text-white" : "text-gray-900"}`}>{q}</span>
         <ChevronDown className={`w-5 h-5 text-tkd-cyan shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
-      <div className={`overflow-hidden transition-all duration-300 ${open ? "max-h-96" : "max-h-0"}`}>
+      <div className={`overflow-hidden transition-all duration-300 ${open ? "max-h-[80rem]" : "max-h-0"}`}>
         <p className={`p-5 pt-0 leading-relaxed border-t transition-colors ${open ? "text-white/85 border-white/10" : "text-gray-700 border-gray-100"}`}>{a}</p>
       </div>
     </div>
@@ -59,7 +81,7 @@ function FAQItem({ q, a }: { q: string; a: string }) {
 export default function FAQ() {
   return (
     <div className="min-h-screen">
-      <SEOHead title="Häufige Fragen (FAQ) – Jessi's Taekwondoschule" description="Antworten auf häufige Fragen zu Taekwondo für Kinder: Alter, Vorkenntnisse, Probetraining, Standorte und mehr." />
+      <SEOHead title={meta("/faq").title} description={meta("/faq").description} />
       <section className="relative py-32 overflow-hidden bg-tkd-navy">
         <div className="container relative z-10 text-center">
           <FadeIn>

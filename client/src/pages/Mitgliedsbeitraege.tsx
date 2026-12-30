@@ -1,14 +1,12 @@
 import SEOHead from "@/components/SEOHead";
 import { FadeIn, SectionHeading } from "@/components/SectionComponents";
-import { AlertCircle, CheckCircle } from "lucide-react";
+import { CheckCircle, Repeat } from "lucide-react";
+import { beitraege, euro, absaetze, meta, flexText } from "@/lib/content";
 
 export default function Mitgliedsbeitraege() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Mitgliedsbeiträge & Gebühren | Jessi's Taekwondoschule"
-        description="Transparente Preisgestaltung für Taekwondo-Kurse. Beitragsstufen, Anmeldegebühren und Rabatte für TSV-Mitglieder."
-      />
+      <SEOHead title={meta("/mitgliedsbeitraege").title} description={meta("/mitgliedsbeitraege").description} />
 
       {/* Hero */}
       <section className="relative py-32 overflow-hidden">
@@ -19,132 +17,126 @@ export default function Mitgliedsbeitraege() {
               Mitgliedsbeiträge & <span className="text-tkd-cyan">Gebühren</span>
             </h1>
             <p className="mt-4 text-lg md:text-xl text-white/70 max-w-2xl">
-              Transparente Preisgestaltung für alle Altersgruppen. Flexible Beitragsstufen je nach Ausbildungsstand.
+              Transparente Beiträge für alle Altersgruppen – abhängig vom Ausbildungsstand.
             </p>
           </FadeIn>
         </div>
       </section>
 
-      {/* Beitragstabelle - dark section */}
+      {/* Beitragstabelle – Pages CMS: „Mitgliedsbeiträge“ */}
       <section className="py-20 lg:py-28" style={{backgroundColor: '#142640'}}>
         <div className="container">
           <FadeIn>
-            <SectionHeading
-              title="Monatliche Mitgliedsbeiträge"
-              subtitle="Beitragsstufen nach Ausbildungsstand"
-              light
-            />
+            <SectionHeading title="Monatliche Mitgliedsbeiträge" subtitle="Nach Ausbildungsstand" light />
           </FadeIn>
-          <div className="mobile-safe-table max-w-4xl mx-auto pb-2" tabIndex={0} aria-label="Seitlich scrollbare Tabelle der monatlichen Mitgliedsbeiträge">
-            <table className="min-w-[680px] w-full text-white/80 text-sm md:text-base">
-              <thead>
-                <tr className="border-b border-white/10">
-                  <th className="text-left py-4 px-4 font-heading font-bold text-white">Beitragsstufe</th>
-                  <th className="text-left py-4 px-4 font-heading font-bold text-white">Ausbildungsstand</th>
-                  <th className="text-center py-4 px-4 font-heading font-bold text-white">Regulär</th>
-                  <th className="text-center py-4 px-4 font-heading font-bold text-white">TSV Heimenkirch</th>
-                  <th className="text-center py-4 px-4 font-heading font-bold text-white">3. Familienmitglied</th>
+
+          {/* Desktop/Tablet: gemeinsame Tabelle */}
+          <div className="hidden md:block max-w-4xl mx-auto overflow-hidden rounded-xl border border-white/10">
+            <table className="w-full text-white/85 text-base">
+              <thead className="bg-white/5">
+                <tr>
+                  <th scope="col" className="text-left py-4 px-5 font-heading font-bold text-white">Ausbildungsstand</th>
+                  <th scope="col" className="text-center py-4 px-4 font-heading font-bold text-white">Regulär</th>
+                  <th scope="col" className="text-center py-4 px-4 font-heading font-bold text-white">TSV Heimenkirch</th>
+                  <th scope="col" className="text-center py-4 px-4 font-heading font-bold text-white">Drittes Familienmitglied</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="py-4 px-4 font-semibold text-tkd-cyan">Stufe 1</td>
-                  <td className="py-4 px-4">Anfänger bis 7. Kup</td>
-                  <td className="text-center py-4 px-4">39 €</td>
-                  <td className="text-center py-4 px-4">35 €</td>
-                  <td className="text-center py-4 px-4">30 €</td>
-                </tr>
-                <tr className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="py-4 px-4 font-semibold text-tkd-cyan">Stufe 2</td>
-                  <td className="py-4 px-4">ab 6. Kup (Grüngurt)</td>
-                  <td className="text-center py-4 px-4">49 €</td>
-                  <td className="text-center py-4 px-4">45 €</td>
-                  <td className="text-center py-4 px-4">40 €</td>
-                </tr>
+                {beitraege.stufen.map(st => (
+                  <tr key={st.name} className="border-t border-white/10">
+                    <th scope="row" className="text-left py-5 px-5 font-normal">
+                      <span className="block font-heading font-bold text-tkd-cyan text-lg">{st.name}</span>
+                      <span className="block text-sm text-white/70">{st.ausbildungsstand}</span>
+                    </th>
+                    <td className="text-center py-5 px-4"><span className="text-xl font-heading font-bold text-white">{euro(st.regulaer)}</span></td>
+                    <td className="text-center py-5 px-4"><span className="text-xl font-heading font-bold text-white">{euro(st.tsv)}</span></td>
+                    <td className="text-center py-5 px-4"><span className="text-xl font-heading font-bold text-white">{euro(st.drittes)}</span></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
+            <p className="px-5 py-3 text-sm text-white/60 border-t border-white/10">Alle Beiträge monatlich.{beitraege.hinweis_tabelle ? ` ${beitraege.hinweis_tabelle}` : ""}</p>
           </div>
 
-          <FadeIn delay={0.2}>
-            <div className="mt-12 max-w-3xl mx-auto space-y-6">
-              <div className="bg-white/5 rounded-lg p-6 border border-white/10">
-                <h3 className="text-lg font-heading font-bold text-white mb-3 flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-tkd-cyan" />
-                  Automatische Anpassung bei Gürtelaufstieg
-                </h3>
-                <p className="text-white/70 leading-relaxed">
-                  Mit Erreichen des 6. Kup (Grüngurt) erfolgt automatisch der Wechsel in die Beitragsstufe 2 mit dem
-                  jeweils geltenden Mitgliedsbeitrag. Eine gesonderte Zustimmung oder erneute Vertragsunterzeichnung ist
-                  hierfür nicht erforderlich.
-                </p>
+          {/* Smartphone: je Ausbildungsstand eine Karte, ohne seitliches Scrollen */}
+          <div className="md:hidden space-y-4 max-w-md mx-auto">
+            {beitraege.stufen.map(st => (
+              <div key={st.name} className="rounded-xl border border-white/10 bg-white/5 p-5">
+                <p className="font-heading font-bold text-tkd-cyan text-xl">{st.name}</p>
+                <p className="text-sm text-white/70 mb-4">{st.ausbildungsstand}</p>
+                <dl className="divide-y divide-white/10">
+                  {([["Regulär", st.regulaer], ["TSV Heimenkirch", st.tsv], ["Drittes Familienmitglied", st.drittes]] as [string, number][]).map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between py-2.5">
+                      <dt className="text-white/80 text-sm">{k}</dt>
+                      <dd className="text-white font-heading font-bold text-lg">{euro(v)} <span className="text-xs font-normal text-white/60">/ Monat</span></dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
+            ))}
+            {beitraege.hinweis_tabelle && <p className="text-sm text-white/60">{beitraege.hinweis_tabelle}</p>}
+          </div>
 
-              <div className="bg-white/5 rounded-lg p-6 border border-white/10">
-                <h3 className="text-lg font-heading font-bold text-white mb-3 flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-tkd-cyan" />
-                  Rabattregelung
-                </h3>
-                <p className="text-white/70 leading-relaxed">
-                  Der bei Vertragsbeginn zutreffende Mitgliedsbeitrag ergibt sich aus der jeweils einschlägigen
-                  Beitragsstufe. Preisnachlässe sind nicht kombinierbar. Es gilt jeweils der günstigste zutreffende
-                  Einzelrabatt.
-                </p>
+          {/* Flex-Abo – Preis zentral in Pages CMS, {preis} im Text wird automatisch ersetzt */}
+          {beitraege.flex_abo.aktiv && (
+            <FadeIn delay={0.1}>
+              <div className="mt-12 max-w-4xl mx-auto rounded-xl border-2 border-tkd-cyan/60 bg-gradient-to-br from-tkd-cyan/15 to-tkd-cyan/5 p-6 sm:p-8">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
+                  <div className="flex-1">
+                    {beitraege.flex_abo.kennzeichnung && (
+                      <span className="inline-block mb-2 px-3 py-1 rounded-full bg-tkd-cyan/20 text-tkd-cyan text-xs font-bold uppercase tracking-[0.12em]">{beitraege.flex_abo.kennzeichnung}</span>
+                    )}
+                    <h3 className="text-2xl font-heading font-extrabold text-white flex items-center gap-2">
+                      <Repeat className="w-6 h-6 text-tkd-cyan" />
+                      {beitraege.flex_abo.titel}
+                    </h3>
+                    {beitraege.flex_abo.frage && <p className="mt-2 text-lg font-heading font-semibold text-white">{beitraege.flex_abo.frage}</p>}
+                    <div className="mt-3 space-y-2">
+                      {absaetze(flexText(beitraege.flex_abo.beschreibung)).map((t, i) => (
+                        <p key={i} className="text-white/80 leading-relaxed">{t}</p>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="sm:text-right shrink-0 rounded-lg bg-tkd-navy/40 px-5 py-4 border border-tkd-cyan/20">
+                    <p className="text-4xl font-heading font-black text-tkd-cyan">+{euro(beitraege.flex_abo.preis)}</p>
+                    <p className="text-sm text-white/70 max-w-[12rem] sm:ml-auto">{beitraege.flex_abo.preis_zusatz}</p>
+                  </div>
+                </div>
               </div>
-
-              <div className="bg-white/5 rounded-lg p-6 border border-tkd-cyan/20">
-                <h3 className="text-lg font-heading font-bold text-white mb-3 flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-tkd-cyan" />
-                  Erhöhter Trainingsaufwand ab Stufe 2
-                </h3>
-                <p className="text-white/70 leading-relaxed">
-                  Mit Erreichen des 6. Kup (Grüngurt) erhöht sich der Trainings- und Betreuungsaufwand, insbesondere
-                  durch intensivere und individuellere Prüfungsvorbereitung (z.B. vertiefte Technikschulung, strukturierte
-                  Prüfungsabläufe, technische Detailkorrektionen sowie zusätzliche organisatorische Vorbereitung). Dieser
-                  Mehraufwand ist im Mitgliedsbeitrag der Beitragsstufe 2 berücksichtigt.
-                </p>
-              </div>
-            </div>
-          </FadeIn>
+            </FadeIn>
+          )}
         </div>
       </section>
 
-      {/* Anmeldegebühr - light section */}
+      {/* Anmeldegebühr – Pages CMS: „Mitgliedsbeiträge“ */}
       <section className="py-20 lg:py-28" style={{backgroundColor: '#F1F7F6'}}>
         <div className="container">
           <FadeIn>
-            <SectionHeading title="Anmeldegebühr" subtitle="Einmalige Gebühr bei Vertragsabschluss" />
+            <SectionHeading title="Anmeldegebühr" subtitle="Einmalig bei Vertragsabschluss" />
           </FadeIn>
-          <div className="max-w-3xl mx-auto space-y-6">
-            <div className="bg-white rounded-lg p-8 border border-gray-200 shadow-sm">
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-xl font-heading font-bold text-tkd-cyan mb-3">Erstes Familienmitglied</h3>
-                  <p className="text-4xl font-heading font-bold text-gray-900 mb-2">80 €</p>
-                  <p className="text-gray-700">
-                    Beinhaltet einen Taekwondo-Anzug, ein Theorieheft sowie organisatorischen Aufnahme- und
-                    Verwaltungsaufwand.
-                  </p>
-                </div>
-
-                <div className="border-t border-gray-200 pt-6">
-                  <h3 className="text-xl font-heading font-bold text-tkd-cyan mb-3">Ab dem 2. Familienmitglied</h3>
-                  <p className="text-4xl font-heading font-bold text-gray-900 mb-2">50 €</p>
-                  <p className="text-gray-700">
-                    Reduzierte Gebühr für weitere Familienmitglieder desselben Haushalts.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-8 pt-6 border-t border-gray-200">
-                <p className="text-gray-600 text-sm">
-                  <strong className="text-gray-900">Zahlungsmodalität:</strong> Die Anmeldegebühr wird zusammen mit dem ersten fälligen
-                  Mitgliedsbeitrag per SEPA-Lastschrift eingezogen.
-                </p>
-                <p className="text-gray-600 text-sm mt-3">
-                  <strong className="text-gray-900">Rückerstattung:</strong> Eine Rückerstattung der Anmeldegebühr erfolgt nur im Falle eines
-                  wirksamen Widerrufs gemäß Widerrufsrecht.
-                </p>
-              </div>
+          <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-gray-200 shadow-sm">
+              <h3 className="text-xl font-heading font-bold text-tkd-cyan mb-3">{beitraege.anmeldegebuehr.erstes.titel}</h3>
+              <p className="text-4xl font-heading font-bold text-gray-900 mb-1">{euro(beitraege.anmeldegebuehr.erstes.betrag)}</p>
+              <p className="text-sm text-gray-500 mb-4">einmalig</p>
+              {beitraege.anmeldegebuehr.erstes.enthalten.length > 0 && (
+                <>
+                  <p className="text-sm font-semibold text-gray-900 mb-2">Enthalten sind:</p>
+                  <ul className="space-y-1.5">
+                    {beitraege.anmeldegebuehr.erstes.enthalten.map((e, i) => (
+                      <li key={i} className="flex items-center gap-2 text-gray-700 text-sm">
+                        <CheckCircle className="w-4 h-4 text-tkd-cyan shrink-0" /> {e}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-gray-200 shadow-sm">
+              <h3 className="text-xl font-heading font-bold text-tkd-cyan mb-3">{beitraege.anmeldegebuehr.weitere.titel}</h3>
+              <p className="text-4xl font-heading font-bold text-gray-900 mb-1">{euro(beitraege.anmeldegebuehr.weitere.betrag)}</p>
+              <p className="text-sm text-gray-500">einmalig</p>
+              {beitraege.anmeldegebuehr.weitere.text && <p className="text-gray-700 text-sm mt-4">{beitraege.anmeldegebuehr.weitere.text}</p>}
             </div>
           </div>
         </div>

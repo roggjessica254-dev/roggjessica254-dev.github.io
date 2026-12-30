@@ -3,23 +3,24 @@ import { Link, useLocation } from "wouter";
 import { Menu, X, Phone, ChevronDown } from "lucide-react";
 import { IMAGES } from "@/lib/images";
 import { motion, AnimatePresence } from "framer-motion";
+import { standorte } from "@/lib/content";
+import { pfad, istGeplant, mindestalter, standortNamen } from "@shared/standorte.js";
 
+// Standorte und Altersangaben kommen aus Pages CMS („Standorte & Trainingsgruppen“)
+const daten = { standorte };
 const navLinks = [
   { href: "/", label: "Startseite" },
   {
     label: "Training",
     submenu: [
-      { href: "/kinder-taekwondo", label: "Kinder (6–14 Jahre)" },
-      { href: "/jugendliche", label: "Jugendliche (ab 15 Jahren)" },
-      { href: "/erwachsene", label: "Erwachsene (ab 18 Jahren)" },
+      { href: "/kinder-taekwondo", label: `Kinder (ab ${mindestalter(daten, "kinder")} Jahren)` },
+      { href: "/jugendliche", label: "Jugendliche" },
+      { href: "/erwachsene", label: `Erwachsene (${standortNamen(daten, "erwachsene").join(", ")})` },
     ],
   },
   {
     label: "Standorte",
-    submenu: [
-      { href: "/taekwondo-heimenkirch", label: "Heimenkirch" },
-      { href: "/taekwondo-kisslegg", label: "Kißlegg" },
-    ],
+    submenu: standorte.map(s => ({ href: pfad(s), label: istGeplant(s) ? `${s.name} (neu)` : s.name })),
   },
   { href: "/ueber-uns", label: "Über uns" },
   { href: "/aktuelles", label: "Aktuelles" },
@@ -27,7 +28,7 @@ const navLinks = [
     label: "Infos",
     submenu: [
       { href: "/mitgliedsbeitraege", label: "Mitgliedsbeiträge" },
-      { href: "/downloads", label: "Downloads & Ferienzeiten" },
+      { href: "/downloads", label: "Ferienzeiten & Downloads" },
       { href: "/lernvideos", label: "Lernvideos" },
       { href: "/faq", label: "FAQ" },
     ],

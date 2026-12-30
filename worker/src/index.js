@@ -107,15 +107,23 @@ export default {
       return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
     }
 
-    const standort = (config.standorte || []).find(s => s.name === d.standort);
-    const kurs = standort && (standort.kurse || []).find(k => k.name === d.kurs);
-    if (!kurs) return antwort({ ok: false, error: "Bitte wähle Standort und Kurs erneut aus." }, 400);
+    // Standort und Trainingsgruppe über ihre festen Kennungen (z. B. "kisslegg" / "kl-kinder-6-9")
+    const standort = (config.standorte || []).find(s => s.id === d.standort);
+    const kurs = standort && (standort.gruppen || []).find(g => g.id === d.kurs);
+    if (!kurs) return antwort({ ok: false, error: "Bitte wähle Standort und Trainingsgruppe erneut aus." }, 400);
 
-    const warteliste = !!kurs.voll;
+    // Art wird nur aus den Live-Einstellungen bestimmt, nie aus der Browser-Angabe
+    const art = standort.status === "geplant" ? "interesse" : kurs.voll ? "warteliste" : "bestaetigung";
+    const warteliste = art !== "bestaetigung"; // keine Probetrainingsbestätigung für Warteliste/Interessenten
+    d.art = art;
+    d.standortId = standort.id;
+    d.gruppeId = kurs.id;
+    d.standort = standort.name;
+    d.kurs = kurs.name;
     d.adresse = standort.adresse || "";
-    d.trainingszeit = kurs.zeit || "";
+    d.trainingszeit = [standort.trainingstag, kurs.zeit].filter(Boolean).join(", ");
 
-    if (!warteliste) {
+    if (art === "bestaetigung") {
       const heute = heuteBerlin();
       const paar = (standort.paare || []).find(p => p.erstes === d.erstesIso);
       if (!paar || paar.erstes <= heute) {
@@ -131,20 +139,27 @@ export default {
 
     // Vorlage und PDF bestimmen (Kurs-Abweichung > Standort-Abweichung > Standard)
     const emails = config.emails || {};
-    const art = warteliste ? "warteliste" : "bestaetigung";
-    const vorlage = waehleVorlage(emails, art, d.standort, d.kurs);
-    if (!vorlage.betreff || !vorlage.text || !vorlage.pdf) {
+    const vorlage = waehleVorlage(emails, art, standort.id, kurs.id);
+    const absender = `${String(emails.absendername || "Jessi's Taekwondoschule").replace(/[<>"@\r\n]/g, "")} <${env.MAIL_FROM_ADDRESS}>`;
+    if (!vorlage.betreff || !vorlage.text) {
       console.log("Mailvorlage unvollständig", art);
       return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 500);
     }
 
-    const pdfUrl = new URL(vorlage.pdf, site + "/").toString();
-    const pdfCheck = await pruefePdf(pdfUrl);
-    const absender = `${String(emails.absendername || "Jessi's Taekwondoschule").replace(/[<>"@\r\n]/g, "")} <${env.MAIL_FROM_ADDRESS}>`;
-
-    if (!pdfCheck.ok) {
-      await warnung(env, "pdf", absender, `PDF-Anhang nicht verfügbar (${pdfCheck.grund})`, d, warteliste, pdfUrl);
+    // PDF-Anhang: ausschließlich die Datei der gewählten Trainingsgruppe – nie eine Ersatzdatei.
+    // Probetraining: Pflicht. Warteliste: wird mitgeschickt, wenn vorhanden. Interessenten: kein Anhang.
+    let pdfUrl = "";
+    if (art !== "interesse" && kurs.pdf) pdfUrl = new URL(kurs.pdf, site + "/").toString();
+    if (art === "bestaetigung" && !pdfUrl) {
+      await warnung(env, "pdf", absender, `Für die Gruppe „${kurs.name}“ (${kurs.id}) ist kein PDF hinterlegt – Buchung abgelehnt`, d, warteliste);
       return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
+    }
+    if (pdfUrl) {
+      const pdfCheck = await pruefePdf(pdfUrl);
+      if (!pdfCheck.ok) {
+        await warnung(env, "pdf", absender, `PDF-Anhang der Gruppe „${kurs.name}“ nicht verfügbar (${pdfCheck.grund})`, d, warteliste, pdfUrl);
+        return antwort({ ok: false, error: FEHLER_ALLGEMEIN }, 502);
+      }
     }
 
     // 1) Interne Mail an die Schule
@@ -152,7 +167,7 @@ export default {
       from: absender,
       to: [env.MAIL_TO],
       reply_to: d.email,
-      subject: `${warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}: ${d.vorname} ${d.nachname}`,
+      subject: `${art === "interesse" ? `Neue Interessentenanmeldung ${d.standort}` : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}: ${d.vorname} ${d.nachname}`,
       html: mailSchule(d, warteliste),
     });
     if (!intern.ok) return antwort({ ok: false, error: intern.konflikt ? FEHLER_NEU_LADEN : FEHLER_ALLGEMEIN }, 502);
@@ -165,7 +180,7 @@ export default {
       reply_to: env.REPLY_TO || env.MAIL_TO,
       subject: fuelle(vorlage.betreff, werte, false),
       html: rahmen(textZuHtml(vorlage.text, werte)),
-      attachments: [{ path: pdfUrl, filename: dateiname(vorlage.pdf) }],
+      ...(pdfUrl ? { attachments: [{ path: pdfUrl, filename: dateiname(kurs.pdf) }] } : {}),
     });
     if (!bestaetigung.ok) {
       await warnung(env, "bestaetigung", absender, `Bestätigung an ${d.email} konnte nicht versendet werden`, d, warteliste);
@@ -180,7 +195,7 @@ export default {
       );
     }
 
-    return antwort({ ok: true, art: warteliste ? "warteliste" : "probetraining" });
+    return antwort({ ok: true, art: art === "bestaetigung" ? "probetraining" : art });
   },
 };
 
@@ -200,19 +215,16 @@ function formatDe(iso) {
   return `${WOCHENTAGE[dt.getUTCDay()]}, ${m[3]}.${m[2]}.${m[1]}`;
 }
 
-function waehleVorlage(emails, art, standort, kurs) {
+// Text-Vorlage: Gruppen-Abweichung > Standort-Abweichung > Standard (PDF kommt immer von der Gruppe)
+function waehleVorlage(emails, art, standortId, gruppeId) {
   const basis = emails[art] || {};
   const passend = (emails.abweichungen || []).filter(
-    a => a && a.standort === standort && (!a.mailart || a.mailart === "beide" || a.mailart === art)
+    a => a && a.standort === standortId && (!a.mailart || a.mailart === "alle" || a.mailart === art)
   );
-  const nurStandort = passend.find(a => !a.kurs);
-  const mitKurs = passend.find(a => a.kurs && a.kurs === kurs);
-  const nimm = feld => (mitKurs && mitKurs[feld]) || (nurStandort && nurStandort[feld]) || "";
-  return {
-    betreff: nimm("betreff") || basis.betreff || "",
-    text: nimm("text") || basis.text || "",
-    pdf: nimm("pdf") || emails.standard_pdf || "",
-  };
+  const nurStandort = passend.find(a => !a.gruppe);
+  const mitGruppe = passend.find(a => a.gruppe && a.gruppe === gruppeId);
+  const nimm = feld => (mitGruppe && mitGruppe[feld]) || (nurStandort && nurStandort[feld]) || "";
+  return { betreff: nimm("betreff") || basis.betreff || "", text: nimm("text") || basis.text || "" };
 }
 
 async function pruefePdf(url) {
@@ -280,14 +292,14 @@ function platzhalterWerte(d, warteliste) {
     ? [
         ["Standort", d.standort],
         ["Trainingsadresse", d.adresse],
-        ["Kurs", d.kurs],
+        ["Trainingsgruppe", d.kurs],
         ["Trainingszeit", d.trainingszeit],
         ["Interesse an alternativer Trainingszeit", d.alternativ],
       ]
     : [
         ["Standort", d.standort],
         ["Trainingsadresse", d.adresse],
-        ["Kurs", d.kurs],
+        ["Trainingsgruppe", d.kurs],
         ["Trainingszeit", d.trainingszeit],
         ["1. Probetraining", d.termin1 + (d.hinweis ? ` (${d.hinweis})` : "")],
         ["2. Probetraining", d.termin2],
@@ -300,6 +312,7 @@ function platzhalterWerte(d, warteliste) {
     standort: d.standort,
     adresse: d.adresse,
     kurs: d.kurs,
+    gruppe: d.kurs,
     trainingszeit: d.trainingszeit,
     termin1: d.termin1 || "",
     termin2: d.termin2 || "",
@@ -384,9 +397,11 @@ function mailSchule(d, warteliste) {
     zeile("E-Mail", `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`),
     zeile("Erreichbarkeit", esc(d.erreichbarkeit)),
     zeile("Standort", esc(d.standort)),
-    zeile("Kurs", esc(d.kurs)),
+    zeile("Trainingsgruppe", `${esc(d.kurs)} <span style="color:#6b7280;font-size:12px;">(${esc(d.gruppeId)})</span>`),
     zeile("Trainingszeit", esc(d.trainingszeit)),
-    warteliste
+    d.art === "interesse"
+      ? zeile("Status", `<strong style="color:#0b7f8a;">INTERESSENT – Standort noch nicht eröffnet</strong>`)
+      : warteliste
       ? zeile("Status", `<strong style="color:#c2410c;">WARTELISTE – Kurs voll</strong>`)
       : zeile("1. Probetraining", esc(d.termin1 + (d.hinweis ? ` (${d.hinweis})` : ""))),
     !warteliste && zeile("2. Probetraining", esc(d.termin2)),
@@ -400,7 +415,7 @@ function mailSchule(d, warteliste) {
   return `<!doctype html><html lang="de"><body style="margin:0;padding:24px;background:#f1f7f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
 <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden;margin:0 auto;">
 <tr><td style="background:${NAVY};padding:20px 24px;border-bottom:4px solid ${farbe};">
-<div style="color:#fff;font-size:20px;font-weight:bold;">${warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}</div>
+<div style="color:#fff;font-size:20px;font-weight:bold;">${d.art === "interesse" ? "Neue Interessentenanmeldung" : warteliste ? "Neue Wartelisten-Anfrage" : "Neue Probetraining-Buchung"}</div>
 <div style="color:${CYAN};font-size:13px;margin-top:4px;">Jessi's Taekwondoschule</div></td></tr>
 <tr><td style="padding:20px 24px;font-size:15px;"><table role="presentation" cellspacing="0" cellpadding="0">${rows}</table>
 <p style="font-size:13px;color:#6b7280;margin-top:20px;">Tipp: Mit „Antworten“ schreibst du direkt an ${esc(d.email)}.</p></td></tr></table></body></html>`;

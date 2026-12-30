@@ -1,137 +1,124 @@
 {
-  "ueberschrift": "Jahresübersicht 2026 / 2027",
-  "heimenkirch": [
-    {
-      "datum": "01.01.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "19.02.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "26.03.2026",
-      "grund": "Prüfung, kein reguläres Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "02.04.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "14.05.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "04.06.2026",
-      "grund": "Kein Training (Zeltlager)",
-      "faellt_aus": true
-    },
-    {
-      "datum": "06.08.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "13.08.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "20.08.2026",
-      "grund": "Training Alte Turnhalle",
-      "faellt_aus": false
-    },
-    {
-      "datum": "27.08.2026",
-      "grund": "Training Alte Turnhalle",
-      "faellt_aus": false
-    },
-    {
-      "datum": "05.11.2026",
-      "grund": "Prüfung + Essen, kein reguläres Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "24.12.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "31.12.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "07.01.2027",
-      "grund": "Erstes Training 2027",
-      "faellt_aus": false
-    }
-  ],
-  "kisslegg": [
-    {
-      "datum": "02.01.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "20.02.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "27.03.2026",
-      "grund": "Prüfung, kein reguläres Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "03.04.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "01.05.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "05.06.2026",
-      "grund": "Kein Training (Zeltlager)",
-      "faellt_aus": true
-    },
-    {
-      "datum": "07.08.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "14.08.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "13.11.2026",
-      "grund": "Prüfung + Essen, kein reguläres Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "25.12.2026",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "01.01.2027",
-      "grund": "Kein Training",
-      "faellt_aus": true
-    },
-    {
-      "datum": "08.01.2027",
-      "grund": "Erstes Training 2027",
-      "faellt_aus": false
-    }
-  ]
+  "ueberschrift": "Ferienzeiten",
+  "hinweis": "An offiziellen Feiertagen findet kein Training statt. Bei Fragen zu den Ferienzeiten kontaktiert uns gerne!",
+  "leutkirch": {
+    "ferien": [],
+    "weitere_ausfaelle": []
+  },
+  "heimenkirch": {
+    "ferien": [
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-01-01",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-02-19",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-04-02",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-05-14",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-08-06",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-08-13",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-12-24",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-12-31",
+        "bis": ""
+      }
+    ],
+    "weitere_ausfaelle": [
+      {
+        "datum": "2026-03-26",
+        "grund": "Prüfung, kein reguläres Training"
+      },
+      {
+        "datum": "2026-06-04",
+        "grund": "Kein Training (Zeltlager)"
+      },
+      {
+        "datum": "2026-11-05",
+        "grund": "Prüfung + Essen, kein reguläres Training"
+      }
+    ]
+  },
+  "kisslegg": {
+    "ferien": [
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-01-02",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-02-20",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-04-03",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-05-01",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-08-07",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-08-14",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2026-12-25",
+        "bis": ""
+      },
+      {
+        "bezeichnung": "Kein Training",
+        "von": "2027-01-01",
+        "bis": ""
+      }
+    ],
+    "weitere_ausfaelle": [
+      {
+        "datum": "2026-03-27",
+        "grund": "Prüfung, kein reguläres Training"
+      },
+      {
+        "datum": "2026-06-05",
+        "grund": "Kein Training (Zeltlager)"
+      },
+      {
+        "datum": "2026-11-13",
+        "grund": "Prüfung + Essen, kein reguläres Training"
+      }
+    ]
+  }
 }

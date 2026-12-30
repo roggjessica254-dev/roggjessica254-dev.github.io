@@ -4,15 +4,12 @@ import { FadeIn, MediaPlaceholder } from "@/components/SectionComponents";
 import SEOHead from "@/components/SEOHead";
 
 export { aktuellesPosts } from "@/lib/content";
-import { aktuellesPosts } from "@/lib/content";
+import { aktuellesSichtbar as aktuellesPosts, meta } from "@/lib/content";
 
 export default function Aktuelles() {
   return (
     <div className="min-h-screen">
-      <SEOHead
-        title="Aktuelles | Jessi's Taekwondoschule"
-        description="Berichte über Gürtelprüfungen, Trainings und Veranstaltungen aus Heimenkirch und Kißlegg – Jessi's Taekwondoschule im Allgäu."
-      />
+      <SEOHead title={meta("/aktuelles").title} description={meta("/aktuelles").description} />
 
       {/* Hero */}
       <section
