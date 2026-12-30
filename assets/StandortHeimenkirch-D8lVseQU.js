@@ -1,0 +1,1 @@
+import{j as t}from"./index-BCa7ohxm.js";import{a as r}from"./Standorte-BRgdq_h6.js";import"./SEOHead-D8ft_9LB.js";import"./SectionComponents-2_suKJko.js";import"./map-pin-CU1Jl3DV.js";import"./arrow-right-BMefvaV8.js";import"./circle-check-big-By8uyXQI.js";import"./info-BD-lvaOY.js";function d(){return t.jsx(r,{id:"heimenkirch"})}export{d as default};

@@ -1,0 +1,3 @@
+# Vorschau – Indexierung gesperrt (Variable INDEXIERUNG nicht auf „erlauben“)
+User-agent: *
+Disallow: /
